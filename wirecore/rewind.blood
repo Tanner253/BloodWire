@@ -1,0 +1,95 @@
+namespace wirecore
+
+/// World units. A zero Z component makes a planar ray and planar hit volumes.
+@derive(Copy)
+@repr(C)
+pub struct Ray {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub dx: f64,
+    pub dy: f64,
+    pub dz: f64,
+    pub max_distance: f64,
+}
+
+@derive(Copy)
+@repr(C)
+pub struct Sphere {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub radius: f64,
+    pub blocker: u32,
+}
+
+@derive(Copy)
+@repr(C)
+pub struct RayHit {
+    pub distance: f64,
+    pub index: u32,
+}
+
+priv fn world_value(v: f64) -> bool {
+    std.f64.is_finite(v) && std.f64.abs(v) <= 1.0e9
+}
+
+/// Nearest positive surface crossing along a finite ray. Pass spheres.len()
+/// as skip to test every sphere. Exclude the shooter by index otherwise.
+/// Ties favor cover. A ray starting inside cover is stopped at its origin.
+pub fn nearest_hit(ray: Ray, spheres: [Sphere], skip: u64) -> Option<RayHit> {
+    if spheres.len() > 256 || !world_value(ray.x) || !world_value(ray.y)
+        || !world_value(ray.z) || !world_value(ray.max_distance) || ray.max_distance <= 0.0
+        || !std.f64.is_finite(ray.dx) || !std.f64.is_finite(ray.dy)
+        || !std.f64.is_finite(ray.dz) { return .None }
+    // Scale before normalizing to avoid overflow or underflow in |d|².
+    let scale = std.num.max(std.f64.abs(ray.dx),
+        std.num.max(std.f64.abs(ray.dy), std.f64.abs(ray.dz)))
+    if scale == 0.0 { return .None }
+    let dx = ray.dx / scale
+    let dy = ray.dy / scale
+    let dz = ray.dz / scale
+    let length = std.f64.sqrt(dx * dx + dy * dy + dz * dz)
+    dx /= length
+    dy /= length
+    dz /= length
+    let index = spheres.len()
+    let distance = ray.max_distance
+    let cover = false
+    for i in 0..spheres.len() {
+        if i == skip { continue }
+        let s = spheres[i]
+        if !world_value(s.x) || !world_value(s.y) || !world_value(s.z)
+            || !world_value(s.radius) || s.radius <= 0.0 || s.blocker > 1 { return .None }
+        let x = s.x - ray.x
+        let y = s.y - ray.y
+        let z = s.z - ray.z
+        // Cross-product length avoids subtracting two nearly equal squared
+        // distances when tracing a long shot against a small silhouette.
+        let cx = y * dz - z * dy
+        let cy = z * dx - x * dz
+        let cz = x * dy - y * dx
+        let chord = s.radius * s.radius - (cx * cx + cy * cy + cz * cz)
+        if chord < 0.0 { continue }
+        let mid = x * dx + y * dy + z * dz
+        let half = std.f64.sqrt(chord)
+        let far = mid + half
+        if far <= 0.0 { continue }
+        let near = mid - half
+        let d = if near > 0.0 { near } else if s.blocker == 1 { 0.0 } else { far }
+        if d > distance { continue }
+        if d == distance && index != spheres.len() && (cover || s.blocker == 0) { continue }
+        index = i
+        distance = d
+        cover = s.blocker == 1
+    }
+    if index == spheres.len() { return .None }
+    .Some(RayHit { distance: distance, index: index.to_u32() })
+}
+
+@export("bw_raycast")
+pub fn export_raycast(ray: Ray, spheres: [Sphere], skip: u32, mut output: RayHit) -> bool {
+    let .Some(hit) = nearest_hit(ray, spheres, skip.to_u64()) else { return false }
+    output = hit
+    true
+}

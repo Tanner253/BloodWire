@@ -1,0 +1,1547 @@
+{
+  "ok": true,
+  "total": 48,
+  "passed": 48,
+  "failed": 0,
+  "limits": {
+    "timeoutMs": 8000
+  },
+  "cases": [
+    {
+      "players": 2,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 18,
+        "offlineTick": 19,
+        "returnedTick": 36
+      },
+      "metrics": {
+        "inputs": 63,
+        "snapshots": 23,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 64,
+        "recoveryMs": 296
+      },
+      "durationMs": 723
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 40
+      },
+      "metrics": {
+        "inputs": 75,
+        "snapshots": 27,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 62,
+        "recoveryMs": 346
+      },
+      "durationMs": 801
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 69,
+        "snapshots": 25,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 63,
+        "recoveryMs": 306
+      },
+      "durationMs": 738
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 70,
+        "snapshots": 25,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 62,
+        "recoveryMs": 296
+      },
+      "durationMs": 747
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 26,
+        "offlineTick": 27,
+        "returnedTick": 47
+      },
+      "metrics": {
+        "inputs": 99,
+        "snapshots": 34,
+        "dropped": 1,
+        "stale": 2,
+        "maxGapMs": 70,
+        "recoveryMs": 415
+      },
+      "durationMs": 988
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 24,
+        "offlineTick": 25,
+        "returnedTick": 44
+      },
+      "metrics": {
+        "inputs": 93,
+        "snapshots": 33,
+        "dropped": 3,
+        "stale": 3,
+        "maxGapMs": 122,
+        "recoveryMs": 393
+      },
+      "durationMs": 938
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 24,
+        "offlineTick": 25,
+        "returnedTick": 44
+      },
+      "metrics": {
+        "inputs": 94,
+        "snapshots": 33,
+        "dropped": 3,
+        "stale": 4,
+        "maxGapMs": 93,
+        "recoveryMs": 397
+      },
+      "durationMs": 941
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 24,
+        "offlineTick": 25,
+        "returnedTick": 44
+      },
+      "metrics": {
+        "inputs": 101,
+        "snapshots": 35,
+        "dropped": 5,
+        "stale": 3,
+        "maxGapMs": 85,
+        "recoveryMs": 413
+      },
+      "durationMs": 1005
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 32,
+        "offlineTick": 33,
+        "returnedTick": 56
+      },
+      "metrics": {
+        "inputs": 150,
+        "snapshots": 51,
+        "dropped": 26,
+        "stale": 31,
+        "maxGapMs": 125,
+        "recoveryMs": 603
+      },
+      "durationMs": 1418
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 35,
+        "offlineTick": 36,
+        "returnedTick": 58
+      },
+      "metrics": {
+        "inputs": 151,
+        "snapshots": 51,
+        "dropped": 28,
+        "stale": 30,
+        "maxGapMs": 174,
+        "recoveryMs": 608
+      },
+      "durationMs": 1421
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 37,
+        "offlineTick": 38,
+        "returnedTick": 61
+      },
+      "metrics": {
+        "inputs": 149,
+        "snapshots": 51,
+        "dropped": 25,
+        "stale": 30,
+        "maxGapMs": 124,
+        "recoveryMs": 594
+      },
+      "durationMs": 1410
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 38,
+        "offlineTick": 39,
+        "returnedTick": 61
+      },
+      "metrics": {
+        "inputs": 149,
+        "snapshots": 51,
+        "dropped": 23,
+        "stale": 33,
+        "maxGapMs": 122,
+        "recoveryMs": 560
+      },
+      "durationMs": 1411
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 41,
+        "offlineTick": 42,
+        "returnedTick": 67
+      },
+      "metrics": {
+        "inputs": 185,
+        "snapshots": 63,
+        "dropped": 60,
+        "stale": 34,
+        "maxGapMs": 136,
+        "recoveryMs": 707
+      },
+      "durationMs": 1710
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 49,
+        "offlineTick": 50,
+        "returnedTick": 79
+      },
+      "metrics": {
+        "inputs": 205,
+        "snapshots": 69,
+        "dropped": 53,
+        "stale": 50,
+        "maxGapMs": 227,
+        "recoveryMs": 733
+      },
+      "durationMs": 1857
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 48,
+        "offlineTick": 49,
+        "returnedTick": 75
+      },
+      "metrics": {
+        "inputs": 201,
+        "snapshots": 69,
+        "dropped": 57,
+        "stale": 47,
+        "maxGapMs": 109,
+        "recoveryMs": 686
+      },
+      "durationMs": 1840
+    },
+    {
+      "players": 2,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 2,
+        "cutTick": 46,
+        "offlineTick": 47,
+        "returnedTick": 78
+      },
+      "metrics": {
+        "inputs": 193,
+        "snapshots": 65,
+        "dropped": 50,
+        "stale": 48,
+        "maxGapMs": 130,
+        "recoveryMs": 713
+      },
+      "durationMs": 1782
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 112,
+        "snapshots": 40,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 62,
+        "recoveryMs": 301
+      },
+      "durationMs": 740
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 112,
+        "snapshots": 40,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 64,
+        "recoveryMs": 311
+      },
+      "durationMs": 743
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 112,
+        "snapshots": 40,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 58,
+        "recoveryMs": 302
+      },
+      "durationMs": 737
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 111,
+        "snapshots": 40,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 64,
+        "recoveryMs": 311
+      },
+      "durationMs": 741
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 27,
+        "offlineTick": 28,
+        "returnedTick": 46
+      },
+      "metrics": {
+        "inputs": 162,
+        "snapshots": 55,
+        "dropped": 2,
+        "stale": 2,
+        "maxGapMs": 84,
+        "recoveryMs": 401
+      },
+      "durationMs": 1012
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 30,
+        "offlineTick": 31,
+        "returnedTick": 51
+      },
+      "metrics": {
+        "inputs": 165,
+        "snapshots": 58,
+        "dropped": 3,
+        "stale": 3,
+        "maxGapMs": 92,
+        "recoveryMs": 394
+      },
+      "durationMs": 1040
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 27,
+        "offlineTick": 28,
+        "returnedTick": 47
+      },
+      "metrics": {
+        "inputs": 166,
+        "snapshots": 58,
+        "dropped": 4,
+        "stale": 4,
+        "maxGapMs": 100,
+        "recoveryMs": 405
+      },
+      "durationMs": 1036
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 26,
+        "offlineTick": 27,
+        "returnedTick": 46
+      },
+      "metrics": {
+        "inputs": 166,
+        "snapshots": 58,
+        "dropped": 5,
+        "stale": 2,
+        "maxGapMs": 78,
+        "recoveryMs": 466
+      },
+      "durationMs": 1051
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 38,
+        "offlineTick": 39,
+        "returnedTick": 62
+      },
+      "metrics": {
+        "inputs": 247,
+        "snapshots": 84,
+        "dropped": 44,
+        "stale": 45,
+        "maxGapMs": 124,
+        "recoveryMs": 554
+      },
+      "durationMs": 1496
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 35,
+        "offlineTick": 36,
+        "returnedTick": 58
+      },
+      "metrics": {
+        "inputs": 235,
+        "snapshots": 78,
+        "dropped": 37,
+        "stale": 47,
+        "maxGapMs": 162,
+        "recoveryMs": 605
+      },
+      "durationMs": 1424
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 37,
+        "offlineTick": 38,
+        "returnedTick": 60
+      },
+      "metrics": {
+        "inputs": 232,
+        "snapshots": 79,
+        "dropped": 40,
+        "stale": 44,
+        "maxGapMs": 112,
+        "recoveryMs": 540
+      },
+      "durationMs": 1417
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 34,
+        "offlineTick": 35,
+        "returnedTick": 59
+      },
+      "metrics": {
+        "inputs": 226,
+        "snapshots": 76,
+        "dropped": 39,
+        "stale": 35,
+        "maxGapMs": 142,
+        "recoveryMs": 576
+      },
+      "durationMs": 1379
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 55,
+        "offlineTick": 56,
+        "returnedTick": 83
+      },
+      "metrics": {
+        "inputs": 329,
+        "snapshots": 112,
+        "dropped": 99,
+        "stale": 69,
+        "maxGapMs": 210,
+        "recoveryMs": 693
+      },
+      "durationMs": 1943
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 49,
+        "offlineTick": 50,
+        "returnedTick": 78
+      },
+      "metrics": {
+        "inputs": 301,
+        "snapshots": 103,
+        "dropped": 78,
+        "stale": 70,
+        "maxGapMs": 218,
+        "recoveryMs": 677
+      },
+      "durationMs": 1793
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 48,
+        "offlineTick": 49,
+        "returnedTick": 75
+      },
+      "metrics": {
+        "inputs": 310,
+        "snapshots": 106,
+        "dropped": 84,
+        "stale": 67,
+        "maxGapMs": 115,
+        "recoveryMs": 671
+      },
+      "durationMs": 1846
+    },
+    {
+      "players": 3,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 3,
+        "cutTick": 46,
+        "offlineTick": 47,
+        "returnedTick": 77
+      },
+      "metrics": {
+        "inputs": 301,
+        "snapshots": 103,
+        "dropped": 82,
+        "stale": 64,
+        "maxGapMs": 181,
+        "recoveryMs": 710
+      },
+      "durationMs": 1798
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 152,
+        "snapshots": 55,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 63,
+        "recoveryMs": 300
+      },
+      "durationMs": 737
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 155,
+        "snapshots": 55,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 63,
+        "recoveryMs": 298
+      },
+      "durationMs": 744
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 156,
+        "snapshots": 55,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 62,
+        "recoveryMs": 299
+      },
+      "durationMs": 750
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "clean",
+        "latency": 0,
+        "jitter": 0,
+        "loss": 0
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 21,
+        "offlineTick": 22,
+        "returnedTick": 39
+      },
+      "metrics": {
+        "inputs": 156,
+        "snapshots": 55,
+        "dropped": 0,
+        "stale": 0,
+        "maxGapMs": 62,
+        "recoveryMs": 302
+      },
+      "durationMs": 751
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 27,
+        "offlineTick": 28,
+        "returnedTick": 46
+      },
+      "metrics": {
+        "inputs": 215,
+        "snapshots": 75,
+        "dropped": 2,
+        "stale": 3,
+        "maxGapMs": 62,
+        "recoveryMs": 410
+      },
+      "durationMs": 997
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 30,
+        "offlineTick": 31,
+        "returnedTick": 51
+      },
+      "metrics": {
+        "inputs": 230,
+        "snapshots": 79,
+        "dropped": 3,
+        "stale": 3,
+        "maxGapMs": 109,
+        "recoveryMs": 407
+      },
+      "durationMs": 1040
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 27,
+        "offlineTick": 28,
+        "returnedTick": 47
+      },
+      "metrics": {
+        "inputs": 215,
+        "snapshots": 75,
+        "dropped": 6,
+        "stale": 4,
+        "maxGapMs": 84,
+        "recoveryMs": 397
+      },
+      "durationMs": 995
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "wifi",
+        "latency": 80,
+        "jitter": 15,
+        "loss": 2
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 27,
+        "offlineTick": 28,
+        "returnedTick": 47
+      },
+      "metrics": {
+        "inputs": 223,
+        "snapshots": 75,
+        "dropped": 5,
+        "stale": 2,
+        "maxGapMs": 84,
+        "recoveryMs": 458
+      },
+      "durationMs": 1033
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 38,
+        "offlineTick": 39,
+        "returnedTick": 62
+      },
+      "metrics": {
+        "inputs": 332,
+        "snapshots": 114,
+        "dropped": 52,
+        "stale": 63,
+        "maxGapMs": 154,
+        "recoveryMs": 553
+      },
+      "durationMs": 1487
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 35,
+        "offlineTick": 36,
+        "returnedTick": 59
+      },
+      "metrics": {
+        "inputs": 319,
+        "snapshots": 106,
+        "dropped": 49,
+        "stale": 60,
+        "maxGapMs": 156,
+        "recoveryMs": 588
+      },
+      "durationMs": 1433
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 38,
+        "offlineTick": 39,
+        "returnedTick": 61
+      },
+      "metrics": {
+        "inputs": 324,
+        "snapshots": 110,
+        "dropped": 59,
+        "stale": 53,
+        "maxGapMs": 124,
+        "recoveryMs": 554
+      },
+      "durationMs": 1453
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "mobile",
+        "latency": 220,
+        "jitter": 60,
+        "loss": 12
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 34,
+        "offlineTick": 35,
+        "returnedTick": 59
+      },
+      "metrics": {
+        "inputs": 308,
+        "snapshots": 107,
+        "dropped": 48,
+        "stale": 53,
+        "maxGapMs": 140,
+        "recoveryMs": 591
+      },
+      "durationMs": 1388
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 17,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 55,
+        "offlineTick": 56,
+        "returnedTick": 84
+      },
+      "metrics": {
+        "inputs": 443,
+        "snapshots": 151,
+        "dropped": 132,
+        "stale": 94,
+        "maxGapMs": 197,
+        "recoveryMs": 697
+      },
+      "durationMs": 1945
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 41,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 50,
+        "offlineTick": 51,
+        "returnedTick": 79
+      },
+      "metrics": {
+        "inputs": 420,
+        "snapshots": 143,
+        "dropped": 98,
+        "stale": 98,
+        "maxGapMs": 217,
+        "recoveryMs": 727
+      },
+      "durationMs": 1856
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 97,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 53,
+        "offlineTick": 54,
+        "returnedTick": 79
+      },
+      "metrics": {
+        "inputs": 431,
+        "snapshots": 146,
+        "dropped": 128,
+        "stale": 92,
+        "maxGapMs": 165,
+        "recoveryMs": 687
+      },
+      "durationMs": 1898
+    },
+    {
+      "players": 4,
+      "profile": {
+        "name": "350,80,20",
+        "latency": 350,
+        "jitter": 80,
+        "loss": 20
+      },
+      "seed": 321,
+      "ok": true,
+      "stage": "passed",
+      "checks": {
+        "keep": [
+          "score"
+        ],
+        "prepare": true,
+        "after": false,
+        "confirmed": 4,
+        "cutTick": 45,
+        "offlineTick": 46,
+        "returnedTick": 74
+      },
+      "metrics": {
+        "inputs": 407,
+        "snapshots": 139,
+        "dropped": 101,
+        "stale": 85,
+        "maxGapMs": 170,
+        "recoveryMs": 712
+      },
+      "durationMs": 1800
+    }
+  ]
+}

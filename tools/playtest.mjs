@@ -10,7 +10,7 @@ import { connectGame } from '../web/client.js'
 
 // Only an omitted scenario selects the transport-only check. An empty or
 // misspelled scenario would otherwise silently skip the developer's test.
-function scenarioOptions(scenario) {
+export function scenarioOptions(scenario) {
   if (scenario === undefined) return {keep:[]}
   if (!scenario || typeof scenario !== 'object' ||
       ![Object.prototype,null].includes(Object.getPrototypeOf(scenario)))
@@ -128,12 +128,8 @@ export async function playtest(rules, scenario, timeoutMs = 8000) {
   }
 }
 
-export async function playtestCLI(args) {
-  if (args.includes('--help')) return console.log('bloodwire playtest trusted-game-folder [--json] [--timeout-ms 8000]')
-  const {values, positionals} = parseArgs({args,allowPositionals:true,
-    options:{json:{type:'boolean'},'timeout-ms':{type:'string'}}})
-  if (positionals.length!==1) throw Error('Choose a trusted game directory. See bloodwire playtest --help.')
-  const file = name=>pathToFileURL(resolve(positionals[0],name))
+export async function loadPlaytest(folder) {
+  const file = name=>pathToFileURL(resolve(folder,name))
   const {default:rules} = await import(file('game.mjs'))
   const test = file('playtest.mjs')
   let scenario
@@ -141,6 +137,15 @@ export async function playtestCLI(args) {
     scenario = (await import(test)).default
     if (scenario === undefined) throw Error('playtest.mjs requires a default export with keep, prepare or after')
   }
+  return {rules,scenario}
+}
+
+export async function playtestCLI(args) {
+  if (args.includes('--help')) return console.log('bloodwire playtest trusted-game-folder [--json] [--timeout-ms 8000]')
+  const {values, positionals} = parseArgs({args,allowPositionals:true,
+    options:{json:{type:'boolean'},'timeout-ms':{type:'string'}}})
+  if (positionals.length!==1) throw Error('Choose a trusted game directory. See bloodwire playtest --help.')
+  const {rules,scenario} = await loadPlaytest(positionals[0])
   const result = await playtest(rules,scenario,Number(values['timeout-ms'] ?? 8000))
   if (values.json) console.log(JSON.stringify(result))
   else {

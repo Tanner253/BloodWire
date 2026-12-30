@@ -7,7 +7,7 @@ function picture(canvas, frame) {
   const ctx = shot.getContext('2d')
   ctx.drawImage(canvas, 0, 0, shot.width, shot.height)
   const player = frame.players.find(p => p.id === frame.myId)
-  const point = player ? '   x ' + Math.round(player.x) + '   y ' + Math.round(player.y) : ''
+  const point = Number.isFinite(player?.x) && Number.isFinite(player?.y) ? '   x ' + Math.round(player.x) + '   y ' + Math.round(player.y) : ''
   const angle = Number.isFinite(player?.angle) ? '   ' + Math.round(player.angle * 180 / Math.PI) + '°' : ''
   const label = 'BloodWire   tick ' + frame.tick + point + angle
   ctx.font = '13px monospace'

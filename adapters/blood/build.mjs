@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync } from 'node:fs'
 // Mirror the canonical package here so the pilot uses the same codec as Wasm.
 const core = new URL('./.cache/wirecore/', import.meta.url)
 mkdirSync(core, {recursive:true})
-for (const name of ['package.blood','input.blood','main.blood']) {
+for (const name of ['package.blood','input.blood','main.blood','rewind.blood']) {
   copyFileSync(new URL('../../wirecore/' + name, import.meta.url), new URL(name, core))
 }
 

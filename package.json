@@ -1,6 +1,6 @@
 {
   "name": "bloodwire",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,6 +18,9 @@
     "playtest": "node cli.mjs playtest template",
     "presence": "node cli.mjs presence",
     "site": "node tools/site.mjs",
+    "sweep": "node cli.mjs sweep template",
+    "range": "node cli.mjs range",
+    "test:range": "node tools/range-check.mjs",
     "test:site": "node tools/site.mjs --check && node tools/site-check.mjs"
   },
   "engines": {
@@ -40,6 +43,8 @@
       "types": "./game.d.mts",
       "default": "./game.mjs"
     },
+    "./rewind": "./web/rewind.js",
+    "./tickets": { "types": "./tickets.d.mts", "default": "./tickets.mjs" },
     "./presence": "./web/presence.js",
     "./wirecore.wasm": "./web/wirecore.wasm"
   },
@@ -52,5 +57,5 @@
     "type": "git",
     "url": "git+https://github.com/Tanner253/BloodWire.git"
   },
-  "homepage": "https://tanner253.github.io/BloodWire/"
+  "homepage": "https://www.bloodwire.dev/"
 }

@@ -1,6 +1,8 @@
 # Host a private playtest
 
-Run one trusted game on one Node.js process. Each participant needs a shared join key and the HTTPS address. Give players the key separately from the room link. Anyone with the key can create rooms and join known room codes. This model fits a small invited group. It provides no individual accounts, revocation list, persistence or cross-server matchmaking.
+Run one trusted game on one Node.js process. Choose [individual join tickets](../TICKETS.md) if you have an account backend. Your backend can authorize one room or allow creation, then give the client a short-lived credential. The host accepts one authentication mode at a time.
+
+The shared-key example below fits a small invited group. Each participant needs the join key and HTTPS address. Give players the key separately from the room link. Anyone with the key can create rooms and join known room codes. Neither mode supplies an account database, revocation list, persistence or cross-server matchmaking.
 
 ## Start on loopback
 
@@ -36,6 +38,8 @@ export function join(room, keyEnteredByPlayer) {
 
 Browser origins must match the host exactly. Native clients may omit Origin. Their first WebSocket text message must contain `type: "join"`, a string `auth`, a player `name`, and `room` (empty string creates a new room). Include the key on reconnect along with the in-memory resume token. The key is checked before creating or joining a room.
 
+For a private transform relay, replace `template --public` with `--presence`. The relay loads no game or web page. Browser clients need a same-origin frontend that forwards `/wire` over TLS. A native client can use the WSS endpoint directly. Both modes support [per-player tickets](../TICKETS.md).
+
 ### What the server exposes
 
 - TLS 1.2 or later is required. `BLOODWIRE_JOIN_KEY_FILE` or `BLOODWIRE_JOIN_KEY` supplies a 32–256 character printable ASCII string without spaces. Use only one source. File input permits one final newline. Use a generated token, preferably through a protected file.
@@ -58,6 +62,8 @@ Monitor clients, reserved seats, rejected connections, auth denials, faults, dro
 ## Container example
 
 Run these commands from the DevKit root with Docker Compose v2 using Linux containers. The example builds the bundled template. The Dockerfile and its companion ignore file explicitly select runtime code. Update both lists together if you change the game or add assets.
+
+The supplied Compose configuration uses the shared key. For ticket mode, replace `BLOODWIRE_JOIN_KEY_FILE` with `BLOODWIRE_TICKET_KEY_FILE` in the service environment and point the mounted secret at a dedicated ticket signing key. Never distribute that key to players.
 
 ```powershell
 $env:PLAY_CERT = 'C:\PlaytestSecrets\chain.pem'

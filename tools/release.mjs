@@ -26,18 +26,25 @@ const run = (cwd, args) => execFileSync(npm ? process.execPath : 'npm', npm ? [n
 
 const shared = [
   'LICENSE', 'legal/Blood-LICENSE.txt', 'legal/Blood-third-party.md', 'legal/Unicode-LICENSE.txt',
-  'cli.mjs', 'game.mjs', 'game.d.mts', 'hub.mjs', 'dev.mjs', 'host.mjs',
+  'cli.mjs', 'game.mjs', 'game.d.mts', 'hub.mjs', 'dev.mjs', 'host.mjs', 'tickets.mjs', 'tickets.d.mts',
   'web/client.js', 'web/client.d.ts', 'web/wire.js', 'web/presence.js', 'web/presence.d.ts',
-  'web/core.js', 'web/pins.js', 'web/wirecore.wasm',
-  'tools/input-size.mjs', 'tools/bench.mjs', 'tools/playtest.mjs', 'tools/presence.mjs', 'tools/pin-api.mjs', 'tools/pins.mjs',
+  'web/core.js', 'web/pins.js', 'web/wirecore.wasm', 'web/rewind.js', 'web/rewind.d.ts',
+  'tools/input-size.mjs', 'tools/bench.mjs', 'tools/playtest.mjs', 'tools/sweep.mjs',
+  'tools/presence.mjs', 'tools/pin-api.mjs', 'tools/pins.mjs',
   'template/README.md', 'template/game.mjs', 'template/playtest.mjs',
   'template/public/index.html', 'template/public/style.css', 'template/public/art.js',
   'template/public/main.js', 'template/public/move.js',
   'examples/web.ts', 'examples/coins/game.mjs', 'examples/coins/playtest.mjs',
   'examples/coins/buggy/game.mjs', 'examples/coins/buggy/playtest.mjs',
+  'examples/range/game.mjs',
+  ...['draw.js','index.html','range.css','range.js','ridge.png','rules.js']
+    .map(name => 'examples/range/public/' + name),
   'replay/README.md', 'replay/index.mjs', 'replay/record.mjs', 'replay/format.mjs',
   'replay/browser.mjs', 'replay/demo.mjs', 'replay/spark-rush.bwr',
-  'BENCH.md', 'INTEGRATION.md', 'wirecore/PROTOCOL.md', 'deployment/README.md',
+  'BENCH.md', 'INTEGRATION.md', 'REWIND.md', 'SWEEP.md', 'TICKETS.md',
+  'wirecore/PROTOCOL.md', 'deployment/README.md',
+  // Keep the protocol and rewind guides' links to the canonical Blood code usable offline.
+  'wirecore/package.blood', 'wirecore/main.blood', 'wirecore/input.blood', 'wirecore/rewind.blood',
 ]
 const kitOnly = [
   'Play BloodWire.cmd', 'DEVKIT.md', 'BUILD.md', 'VERIFY.md', 'verification/match.json',
@@ -45,9 +52,10 @@ const kitOnly = [
   'deployment/Dockerfile', 'deployment/Dockerfile.dockerignore', 'deployment/compose.yaml',
   'deployment/health.mjs',
   'tools/release.mjs', 'tools/build.mjs', 'tools/host-check.mjs', 'tools/kit-check.mjs',
-  'tools/interop.mjs', 'tools/unity-playmode.mjs',
-  'wirecore/package.blood', 'wirecore/main.blood', 'wirecore/input.blood', 'wirecore/input_tests.blood',
-  ...['bench','core','game','host','network','playtest','presence','reliability','replay','shared']
+  'tools/interop.mjs', 'tools/unity-playmode.mjs', 'tools/range-check.mjs',
+  'wirecore/input_tests.blood', 'wirecore/rewind_tests.blood',
+  ...['bench','core','game','host','network','playtest','presence','range','range-network',
+    'reliability','replay','rewind','shared','sweep','tickets']
     .map(name => 'tests/' + name + '.test.mjs'),
   ...['README.md','workspace.blood','package.lock','build.mjs','smoke.mjs','client/package.blood',
     'client/client.blood','client/client_tests.blood','sample/main.blood','sample/package.blood']
@@ -62,8 +70,9 @@ const kitOnly = [
     .map(name => 'adapters/unity/' + name),
 ]
 const pilot = 'adapters/blood/bloodwire.exe'
-const scripts = ['start','dev','test','build','bench','playtest','presence','release','test:playtest',
-  'test:presence','test:types','test:devkit','test:interop','test:playmode','test:host-browser']
+const scripts = ['start','dev','test','build','bench','playtest','presence','range','sweep','release',
+  'test:playtest','test:presence','test:range','test:types','test:devkit','test:interop',
+  'test:playmode','test:host-browser']
 const wsFiles = [
   'LICENSE', 'README.md', 'package.json', 'browser.js', 'index.js', 'wrapper.mjs',
   ...['buffer-util','constants','event-target','extension','limiter','permessage-deflate',

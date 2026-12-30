@@ -51,9 +51,9 @@ function displayName(room, name, exclude) {
 // server. Authorizers, join metadata and game hooks must all be synchronous.
 export function createHub(server, {
   game=shared, validateSync, capacity=8, bots=0, allowTools=true, allowBots=true,
-  path='/wire', snapshotHz=20, graceMs=4500, authorize, onFault,
+  path='/wire', snapshotHz=20, graceMs=4500, authorize, onFault, ticketGate,
   maxRooms=32, maxClients=128, maxBufferedBytes=262144, maxQueuedPerClient=128,
-  joinTimeoutMs=6000,
+  joinTimeoutMs=6000, transportRandom=()=>Math.random(),
   allowOrigin=req => !req.headers.origin || ['http://','https://'].some(p => req.headers.origin === p + req.headers.host),
   joinInfo=() => ({}),
 } = {}) {
@@ -68,11 +68,13 @@ export function createHub(server, {
   const paths = hubPaths.get(server) ?? new Set()
   if (paths.has(path)) throw new Error('A BloodWire hub already handles this path')
   if (!Number.isFinite(graceMs) || graceMs < 0 || graceMs > 120000) throw new RangeError('graceMs must be between 0 and 120000')
-  for (const hook of [game, allowOrigin, joinInfo, authorize, onFault]) {
+  for (const hook of [game, allowOrigin, joinInfo, authorize, onFault, transportRandom, ticketGate]) {
     if (hook !== undefined && typeof hook !== 'function') throw new TypeError('Expected a function for each hub hook')
   }
 
   const rooms = new Map()
+  // Keep credentials and account bindings away from room state and game hooks.
+  const permits = new WeakMap()
   const sockets = new WebSocketServer({noServer:true, maxPayload:4096, perMessageDeflate:false})
   const started = performance.now()
   const totals = {
@@ -194,6 +196,8 @@ export function createHub(server, {
   }
   function remove(r,m) {
     if (!r.members.delete(m.id)) return
+    permits.get(m)?.release()
+    permits.delete(m)
     release(m)
     if (r.owner === m.id) r.owner = [...r.members.values()].find(p => p.ws)?.id || null
     sync(r.game.leave(m.id))
@@ -219,9 +223,11 @@ export function createHub(server, {
 
   // Per-seat simulated delivery queues avoid cross-player starvation. A reset,
   // disconnect or seat handoff discards that generation's pending work.
-  function deliver(r,m,apply,control=false) {
+  function deliver(r,m,apply,channel='input') {
     const {latency,jitter,loss} = r.network
-    const delay = core.channel(latency,jitter,control ? 0 : loss,Math.random(),Math.random())
+    const control = channel === 'control'
+    const delay = core.channel(latency,jitter,control ? 0 : loss,
+      transportRandom(m.id,channel),transportRandom(m.id,channel))
     if (!control) r.sent++
     if (delay < 0) { r.dropped++; return }
     if (delay === 0) { apply(); return }
@@ -252,7 +258,7 @@ export function createHub(server, {
       if (!Number.isFinite(time)) return malformed()
       deliver(r,m,() => deliver(r,m,() => {
         if (valid()) send(ws,{type:'pong',time})
-      },true),true)
+      },'control'),'control')
     } else if (msg.type === 'input') {
       if (!sequence(msg.seq) || !Number.isFinite(msg.x) || !Number.isFinite(msg.y) ||
           (msg.buttons !== undefined && (!Number.isInteger(msg.buttons) || msg.buttons < 0 || msg.buttons > 65535))) return malformed()
@@ -348,10 +354,25 @@ export function createHub(server, {
           (msg.name != null && typeof msg.name !== 'string') ||
           (msg.token != null && typeof msg.token !== 'string')) return malformed()
       const key = (msg.room ?? '').trim().toUpperCase()
+      const deny = () => { totals.authDenied++; reject(ws,'Room access denied.') }
       if (authorize) {
         let ok = false
         try { ok = sync(authorize({req,room:key,name:msg.name,auth:msg.auth})) === true } catch {}
-        if (!ok) { totals.authDenied++; return reject(ws,'Room access denied.') }
+        if (!ok) return deny()
+      }
+      let permit, reserved
+      if (ticketGate) {
+        if (msg.token != null) {
+          // A failed resume must never silently allocate a new seat. In
+          // ticket mode a live connection cannot be displaced by a copy.
+          const room = rooms.get(key)
+          reserved = room && [...room.members.values()].find(p => p.token === msg.token)
+          if (!reserved || reserved.ws || reserved.expires <= performance.now() ||
+              !permits.get(reserved)?.resume(msg.auth)) return deny()
+        } else {
+          permit = sync(ticketGate(msg.auth,key))
+          if (!permit) return deny()
+        }
       }
       // Validate metadata before changing a live seat. Bad join metadata or
       // an exception in admission must not tear down an existing match.
@@ -371,6 +392,7 @@ export function createHub(server, {
       if (!r || (key && expire(r,performance.now())))
         return reject(ws,'That room has closed. Create a new room or check the code.')
       m = [...r.members.values()].find(p => !p.bot && p.token === msg.token)
+      if (reserved && m !== reserved) return deny()
       if (!m) {
         if (r.members.size >= capacity) {
           const bot = [...r.members.values()].reverse().find(p => p.bot)
@@ -387,6 +409,10 @@ export function createHub(server, {
       }
       m.ws = ws
       m.expires = Infinity
+      if (permit) {
+        permit.commit()
+        permits.set(m,permit)
+      }
       r.owner ??= m.id
       if (!key && allowBots) {
         for (let i=0; i<Math.min(bots,capacity-1); i++) add(r,'Bot',true)
@@ -453,7 +479,7 @@ export function createHub(server, {
       deliver(r,m,() => {
         if (tick <= m.lastFrame) { totals.staleDrops++; return }
         if (send(m.ws,frame,bytes)) m.lastFrame = tick
-      })
+      },'snapshot')
     }
   }
   let next = performance.now()

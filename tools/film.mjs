@@ -362,7 +362,7 @@ function replayStory({tape,d,fixed}) {
 
 export async function renderFilm({name, story, data, duration, samples}) {
   const fonts = await Promise.all(['anton','openmono-brand-500','openmono-brand-700'].map(
-    face => readFile(join(root,'docs/fonts/'+face+'.woff2'), 'base64')
+    face => readFile(join(root,'site/lab/fonts/'+face+'.woff2'), 'base64')
   ))
   const fps = 30
   await mkdir(out,{recursive:true})

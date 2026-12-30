@@ -17,4 +17,6 @@ dist/
 *.bwr
 !replay/spark-rush.bwr
 !docs/engine/spark-rush.bwr
+!site/lab/engine/spark-rush.bwr
+.vercel/
 /adapters/blood/bloodwire.exe

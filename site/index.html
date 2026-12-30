@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090808">
+<title>BloodWire — Multiplayer netcode for real games</title>
+<meta name="description" content="An open-source multiplayer SDK for Unity, Godot, web games and native Blood. Rewind shots on the server, reconnect players and automate bad-network tests.">
+<link rel="canonical" href="https://www.bloodwire.dev/">
+<meta property="og:title" content="BloodWire — Netcode with a pulse.">
+<meta property="og:description" content="Fire one shot at 150 ms. Compare the hit before and after server rewind.">
+<meta property="og:image" content="https://www.bloodwire.dev/poster.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.svg">
+<link rel="preload" href="lab/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="lab/art/heart.png" as="image" fetchpriority="high">
+<link rel="stylesheet" href="range/range.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header class="wrap"><a href="/" class="brand"><img src="mark.svg" alt="">BLOODWIRE</a>
+<nav aria-label="Main"><a href="#range">Firing range</a><a href="#checks">Field tests</a><a href="lab/">Replay lab</a><a href="#start">Quickstart</a><a class="git" href="https://github.com/Tanner253/BloodWire"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.3c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.97.1-.75.4-1.27.74-1.56-2.57-.3-5.28-1.3-5.28-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.07 0 0 .97-.31 3.18 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.59.24 2.77.12 3.07.74.81 1.19 1.84 1.19 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.34c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg> GitHub ↗</a></nav>
+</header>
+<main>
+<section class="hero wrap">
+ <div class="pitch">
+  <div class="slug"><span>v0.4.0 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
+  <h1>Netcode<br>with a <em>pulse.</em></h1>
+  <p>BloodWire gives your game server-side hit detection, automatic reconnects and a way to test both under bad network conditions.</p>
+  <div class="actions"><a class="primary" href="#range">Play the demo <b>↓</b></a><button id="watch"><span>▶</span> Watch trailer</button></div>
+ </div>
+ <div class="organ">
+  <div class="scope" aria-label="Interactive network diagram">
+   <div class="anatomy"><img src="lab/art/heart.png" alt="A red anatomical heart wired to four ethernet plugs" fetchpriority="high" id="engraving">
+   <canvas id="pulse" width="960" height="960" aria-hidden="true"></canvas></div>
+   <button id="beat" aria-label="Pulse the heart"></button>
+   <button class="port unity" aria-pressed="true" data-index="0">01 UNITY</button>
+   <button class="port godot" aria-pressed="true" data-index="1">02 GODOT</button>
+   <button class="port web" aria-pressed="true" data-index="2">03 WEB</button>
+   <button class="port native" aria-pressed="true" data-index="3">04 BLOOD</button>
+  </div>
+  <div class="bio"><span id="peers">04 / 04 LINKS</span><canvas id="ecg" width="480" height="62" aria-hidden="true"></canvas><span id="bpm">72 BPM</span></div>
+  <div class="touch" id="tutorial">Click the heart or toggle a link</div>
+ </div>
+</section>
+<div class="ribbon"><div></div></div>
+<section class="wrap chapter rangeSection" id="range">
+ <div class="intro">
+  <div class="slug"><span>01</span> LAG COMPENSATION</div>
+  <h2>You hit it.<br><em>Did it count?</em></h2>
+  <p>Click the moving drone. By the time your shot reaches the server, the target has moved.</p>
+  <p>Compare both verdicts on the same shot. Drag the delay past 200 ms to see the server reject a shot that’s too old.</p>
+  <a class="link" href="#start">Run the two-player version ↓</a>
+ </div>
+ <div class="play">
+  <div class="rail"><span><i></i> PLAYABLE DEMO</span><span>LOCAL SIMULATION &nbsp;/&nbsp; WASM</span></div>
+  <div class="range">
+  <canvas id="arena" tabindex="0" width="1280" height="720" aria-label="Moving drone. Click to shoot, or press Space for a centered test shot."></canvas>
+  <div class="controls"><label for="delay">Delay</label><input type="range" id="delay" min="0" max="18" value="9" aria-label="Injected shot delay, in 60 Hz ticks"><output id="lag" for="delay">150 ms</output><button id="pause">Pause</button><button id="fire" disabled>Fire test shot</button></div>
+  <div role="status" aria-live="polite">
+   <div class="pair"><div><span>On arrival</span><b id="current">—</b></div><div><span>With rewind</span><b id="rewind">—</b></div></div>
+   <p id="detail">Click the drone or fire a centered test shot.</p>
+  </div>
+</div>
+ </div>
+</section>
+<div class="integrations wrap"><span>CONNECT</span><a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/unity">Unity</a><s>+</s><a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/godot">Godot</a><s>+</s><a href="https://github.com/Tanner253/BloodWire/blob/main/examples/web.ts">Web / TS</a><s>+</s><a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/blood">Native Blood</a></div>
+<section id="checks" class="wrap chapter">
+ <div class="slug"><span>02</span> FIELD TESTS &nbsp;/&nbsp; NETWORK FAULTS</div>
+ <div class="story">
+  <div><h2>Drop a player.<br><em>Keep the loot.</em></h2>
+   <p>Two windows can show a game working. A repeatable test can tell you which release broke it.</p>
+   <p>We cut a real socket in 48 local matches. Each time, every client had to confirm the player came back with their point and could send new input.</p>
+   <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/SWEEP.md">Write your own test ↗</a>
+  </div>
+  <div class="bench">
+   <div class="rail"><span>SPARK RUSH / 48 RUNS</span><a href="sweep.json" download>Raw data ↓</a></div>
+   <div id="matrix" aria-label="Recorded recovery tests"></div>
+   <div id="case" role="status">Select a test to inspect it.</div>
+   <p>Recorded loopback test with injected latency, jitter and loss. Each square is a separate match. Timings describe this machine.</p>
+  </div>
+ </div>
+</section>
+<section class="wrap chapter">
+ <div class="slug"><span>03</span> SERVER AUTHORITY &nbsp;/&nbsp; HIT REGISTRATION</div>
+ <div class="story">
+ <div><h2>Nine ticks<br><em>earlier.</em></h2>
+ <p>At 60 Hz, a 150 ms delay moves the target nine ticks ahead. Keep a short history of hitboxes on the server. Check the shot against the tick the shooter saw.</p>
+ <p>Set a hard limit. This demo refuses shots older than 200 ms. Try it with the delay slider.</p>
+ <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/REWIND.md">Read the API and safeguards ↗</a>
+ </div>
+ <div class="code"><div class="rail"><span>SERVER / JS</span><a href="https://github.com/Tanner253/BloodWire/tree/main/examples/range">Full example ↗</a></div>
+ <pre><code><i>// Save trusted positions each tick.</i>
+<b>history</b>.record(tick, bodies)
+
+<i>// Score only a validated hit.</i>
+const shot = <b>history</b>.shoot({
+  shooter: player.id,
+  seq, tick: viewTick, dx, dy, dz,
+  allowedAgeTicks: <b>12</b>
+})
+if (shot.ok &amp;&amp; shot.kind === 'hit')
+  score(shot.id)</code></pre></div>
+ </div>
+</section>
+<section class="wrap chapter" id="start">
+ <div class="slug"><span>04</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
+ <h2>Take it <em>for a spin.</em></h2>
+ <p>Run the multiplayer range on your laptop. The browser demo above simulates shot delay locally. The kit opens real WebSockets and lets a second player join.</p>
+ <div class="start"><div><a class="primary" href="https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a><p>Extract the kit and run <code>node cli.mjs range</code> from its folder.</p></div>
+ <div><div class="rail"><span>LOCAL INSTALL / NPM</span><button id="copy">Copy commands</button></div><pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/bloodwire-0.4.0.tgz
+npx bloodwire range</pre></div></div>
+ <details><summary>Can I use just hit registration?</summary><p>Yes. Import <code>bloodwire/rewind</code> on an existing JavaScript server. Pass the compiled Blood core and supply your own history of spheres or circles. You keep your transport, gameplay and renderer.</p></details>
+ <details><summary>What can I ship with this version?</summary><p>0.4 is a public alpha for small games and invited playtests. The room host is a single Node process. Reconnects need a live seat and its resume credential. Restarts end matches. Bring your own identity service, persistence and production load tests.</p></details>
+ <details><summary>Can I test reconnects in CI?</summary><p>Run <code>node cli.mjs sweep template</code> in the DevKit. Change the example’s playtest to earn an item in your game, break the connection and verify what every client sees. <a class="link" href="lab/#playtest">See a failing test →</a></p></details>
+ <details><summary>What runs in Blood?</summary><p>Input packing, movement timing and ray intersections run in the shared Blood core. Node handles rooms, networking and game rules. The native Blood pilot uses plaintext local WebSockets. Unity, Godot and web clients can also connect over WSS.</p></details>
+</section>
+</main>
+<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.4.0">Release notes ↗</a></footer>
+<dialog id="cinema" aria-label="BloodWire trailer">
+<div class="rail"><span>BLOODWIRE / 00:40</span><button id="close">Close ✕</button></div>
+<video controls playsinline preload="none" poster="poster.png" aria-label="A shot is checked with and without rewind. The trailer then shows how to run the range and network tests." src="trailer.mp4"></video>
+</dialog>
+<script type="module" src="range/range.js"></script>
+<script type="module" src="heart.js"></script><script type="module" src="home.js"></script></body></html>

@@ -1,8 +1,8 @@
-# BloodWire 0.3.0 · Multiplayer DevKit
+# BloodWire 0.4.0 · Multiplayer DevKit
 
 Start a four-player game, reproduce a scoring bug and test your fix against the same inputs. Spark Rush includes a browser game, Godot and Unity samples, and a native Blood pilot. A single Node.js server owns the rules and scores.
 
-**Alpha** · [Source on main](https://github.com/Tanner253/BloodWire/tree/main) · [API](INTEGRATION.md) · [Private hosting](deployment/README.md) · [Replay](replay/README.md) · [Verification](VERIFY.md)
+**Alpha** · [BloodWire](https://www.bloodwire.dev/) · [Source on main](https://github.com/Tanner253/BloodWire/tree/main) · [API](INTEGRATION.md) · [Private hosting](deployment/README.md) · [Replay](replay/README.md) · [Verification](VERIFY.md)
 
 ## Play in two tabs
 
@@ -19,6 +19,12 @@ node cli.mjs dev template
 
 Keep the terminal open while you play. **Ctrl+C** stops the host and ends its rooms.
 
+## See why a shot missed
+
+Stop Spark Rush and run `node cli.mjs range`. Open [the training range](http://127.0.0.1:8791/) and fire at the moving drone. For a second player, join the same room from another tab. Use `--port 8793` if you want to keep Spark Rush running.
+
+The local range uses real WebSocket clients and a simulated shot delay. The server tests the same aim against the drone at arrival and at the recorded shot tick. Only the historical hit earns a point. At 60 Hz, the 12-tick history allows up to 200 ms of shot age. Older shots cannot score. See [how rewind works](REWIND.md).
+
 ## Share a 3D player
 
 Run `node cli.mjs presence` and open [the local transform inspector](http://127.0.0.1:8792/). Add **BloodWirePresence** to your [Unity](adapters/unity/README.md) or [Godot](adapters/godot/README.md) player, enter the browser's room code and move a slider. A remote block follows it in your scene. The relay trusts each client’s position and yaw. For a private native relay, use `node cli.mjs host --presence --cert cert.pem --key key.pem` with the [join key and origin settings](deployment/README.md). Enable **Use Environment Key** only for a trusted WSS relay. Browser clients need a same-origin setup such as a reverse proxy.
@@ -26,6 +32,8 @@ Run `node cli.mjs presence` and open [the local transform inspector](http://127.
 ## Check a disconnect
 
 Run `node cli.mjs playtest template`. Two local clients join, one earns a point, and the test cuts its socket. The observer checks that the same player returns with the point and keeps receiving input acknowledgements. Edit `playtest.mjs` in your game to prepare a different scenario and list fields in `keep`. Append `--json` for CI. Try `node cli.mjs playtest examples/coins/buggy` to see a deliberately lost coin trigger a failure.
+
+Run `node cli.mjs sweep template` to repeat recovery checks with two and four players under three simulated network profiles. Each case starts a fresh local game. Use `node cli.mjs sweep template --players 2 --profile wifi --seeds 17 --json` to isolate one case. See [network sweeps](SWEEP.md) for time limits and CI reports.
 
 ## Find the first changed tick
 
@@ -79,7 +87,7 @@ Leave the game running. Use `ws://127.0.0.1:8791/wire` locally. An empty room cr
 The npm SDK ships as a **local tarball**. In another Node ESM project, point npm to the extracted file. The following example assumes the DevKit is in a sibling folder called `BloodWire`.
 
 ```sh
-npm install ../BloodWire/bloodwire-0.3.0.tgz
+npm install ../BloodWire/bloodwire-0.4.0.tgz
 npx bloodwire init arena
 npx bloodwire dev arena
 ```
@@ -91,12 +99,12 @@ npx bloodwire dev arena
 | `node cli.mjs dev template` | Loopback HTTP and WebSocket game with development tools and local notes. |
 | `node cli.mjs serve template` | Same local protocol with the tools and note API disabled. |
 | `node cli.mjs dev template --lan` | Listens on all IPv4 interfaces. Use the printed address on a trusted private network only. LAN traffic is plaintext and a room code grants no authentication. |
-| `node cli.mjs host template --help` | Private TLS playtests with a shared join key. Add `--public` to serve the browser game and SDK. These files are visible before joining. |
+| `node cli.mjs host template --help` | Private TLS games using a shared key or individual tickets. Add `--public` to serve the browser game and SDK. These files are visible before joining. |
 
-For a private deployment, follow the [PEM certificate, join key and Docker Compose instructions](deployment/README.md). Keep secrets outside the served files. Send the key separately from invitations. The native Blood pilot currently supports plaintext local sessions only.
+For a private deployment, follow the [certificate and Docker Compose instructions](deployment/README.md). A small group can exchange one join key separately from invitations. If your game already has accounts, issue [one ticket per player](TICKETS.md) on the backend. Only the server and issuer should have the signing key. The native Blood pilot currently supports plaintext local sessions only.
 
 ## Alpha limits
 
 Blood provides input coding, ordering, expiry, prediction bounds, jitter estimates and simulated transport conditions through WebAssembly. Node.js runs the clock, WebSockets and JavaScript rules. The browser predicts movement and interpolates remote players. The engine samples display server snapshots.
 
-Rooms live in one process and end on restart. Shared keys suit small invited groups. There are no individual accounts, persistent worlds, managed relay, NAT traversal or cross-server matchmaking. Measure your actual game with [the benchmark](BENCH.md) before choosing a client limit.
+Rooms and ticket reservations live in one process and end on restart. You supply login and room permissions. Persistent worlds, managed relay, NAT traversal and cross-server matchmaking are outside this SDK. Measure your actual game with [the benchmark](BENCH.md) before choosing a client limit.

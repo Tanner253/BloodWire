@@ -9,6 +9,8 @@ import {pathToFileURL} from 'node:url'
 import {get} from 'node:https'
 import {WebSocket} from 'ws'
 import {startHost} from '../host.mjs'
+import {createTicketIssuer} from '../tickets.mjs'
+import {setTimeout as delay} from 'node:timers/promises'
 
 const root = resolve(import.meta.dirname,'..')
 const cache = join(root,'.cache')
@@ -80,10 +82,10 @@ function open(ws) {
   return new Promise((ok,fail)=>{ws.once('open',ok);ws.once('error',fail)})
 }
 
-async function joinGame(ws, auth, room) {
+async function joinGame(ws, auth, room, token) {
   await open(ws)
   const first = message(ws)
-  ws.send(JSON.stringify({type:'join',auth,room,name:'Tester'}))
+  ws.send(JSON.stringify({type:'join',auth,room,name:'Tester',token}))
   return first
 }
 
@@ -96,7 +98,9 @@ test('configuration requires TLS and an explicit origin before a non-loopback bi
 
 tlsTest('missing keys, short tokens and shared monitoring keys fail before listening', async () => {
   await assert.rejects(startHost({...options,origin:'https://elsewhere.invalid'}), /certificate/)
-  for (const bad of [{}, {BLOODWIRE_JOIN_KEY:'short'}, {...env,BLOODWIRE_METRICS_KEY:access}]) {
+  for (const bad of [{}, {BLOODWIRE_JOIN_KEY:'short'}, {...env,BLOODWIRE_METRICS_KEY:access},
+    {...env,BLOODWIRE_TICKET_KEY:metrics}, {BLOODWIRE_TICKET_KEY:'short'},
+    {BLOODWIRE_TICKET_KEY:access,BLOODWIRE_METRICS_KEY:access}]) {
     await assert.rejects(startHost({...options,env:bad}), /KEY|separate keys/)
   }
 })
@@ -122,6 +126,88 @@ tlsTest('two authenticated players share a TLS room, receive movement and cannot
   const end = new Promise(ok=>guest.once('close',ok))
   await Promise.all([app.close(),app.close()])
   assert.equal(await end,1001)
+})
+
+tlsTest('ticket admission binds a single account to one seat and one allowed room', async t => {
+  const file = join(tmp,'issuer-key')
+  await writeFile(file,access+'\n')
+  const {socket,app,request} = await setup(t,{public:true,env:{
+    BLOODWIRE_TICKET_KEY_FILE:file, BLOODWIRE_METRICS_KEY:metrics,
+  }})
+  const issue = createTicketIssuer({secret:access})
+  const userId = 'account-77-private'
+  const auth = issue({userId,room:''})
+  const denied = {type:'error',message:'Room access denied.'}
+  for (const bad of [access,metrics,undefined,{},auth+'x'])
+    assert.deepEqual(await joinGame(socket(),bad),denied)
+  assert.equal(app.hub.rooms.size,0)
+  const first = socket()
+  const welcome = await joinGame(first,auth)
+  assert.equal(welcome.type,'welcome')
+  const {room,token} = welcome
+  const guest = issue({userId:'guest-81',room})
+  const other = issue({userId:'unrelated',room:''})
+  const outsider = await joinGame(socket(),other)
+  assert.equal(outsider.type,'welcome')
+  assert.deepEqual(await joinGame(socket(),guest),denied)
+  assert.deepEqual(await joinGame(socket(),guest,outsider.room),denied)
+  assert.deepEqual(await joinGame(socket(),auth),denied)
+  assert.deepEqual(await joinGame(socket(),issue({userId,room}),room),denied)
+  assert.deepEqual(await joinGame(socket(),auth,room,token),denied)
+  const guests = await Promise.all([joinGame(socket(),guest,room),joinGame(socket(),guest,room)])
+  assert.equal(guests.filter(m=>m.type==='welcome').length,1)
+  assert.ok(guests.some(m=>m.message===denied.message))
+  const frame = await message(first,m=>m.type==='frame' && m.players.length===2)
+  const monitor = await request('/metrics',{Authorization:'Bearer '+metrics})
+  assert.equal(monitor.status,200)
+  const output = JSON.stringify([welcome,guests,frame,monitor.text,app.hub.stats()])
+  for (const value of [userId,auth,guest,access,metrics,auth.split('.')[4]]) assert.ok(!output.includes(value))
+  assert.equal((await request('/tickets')).status,404)
+  assert.equal(app.hub.stats().players,3)
+})
+
+tlsTest('expired admission cannot open a seat, but a disconnected player can resume with both proofs', async t => {
+  const {socket} = await setup(t,{env:{BLOODWIRE_TICKET_KEY:access}})
+  const issue = createTicketIssuer({secret:access})
+  const auth = issue({userId:'owner',room:'',ttlSeconds:1})
+  const player = socket()
+  const {room,id,token} = await joinGame(player,auth)
+  assert.ok(token)
+  const observer = socket()
+  const guest = issue({userId:'viewer',room})
+  assert.equal((await joinGame(observer,guest,room)).type,'welcome')
+  const expires = issue({userId:'late',room,ttlSeconds:1})
+  player.send(JSON.stringify({type:'input',seq:11,x:1,y:0}))
+  await message(observer,m=>m.type==='frame' && m.players.find(p=>p.id===id)?.ack===11)
+  await delay(1100)
+  const offline = message(observer,m=>m.type==='frame' && m.players.some(p=>p.id===id && !p.connected))
+  player.terminate()
+  await offline
+  const denied = {type:'error',message:'Room access denied.'}
+  assert.deepEqual(await joinGame(socket(),expires,room),denied)
+  assert.deepEqual(await joinGame(socket(),guest,room,token),denied)
+  assert.deepEqual(await joinGame(socket(),auth,room,'bad-token'),denied)
+  assert.deepEqual(await joinGame(socket(),auth,room),denied)
+  assert.deepEqual(await joinGame(socket(),issue({userId:'owner',room}),room),denied)
+  const back = await joinGame(socket(),auth,room,token)
+  assert.deepEqual([back.type,back.id,back.room,back.seq],['welcome',id,room,11])
+})
+
+tlsTest('ticket-only presence rejects shared credentials and erases reservations after grace',async t=>{
+  const {app,socket} = await setup(t,{presence:true,env:{BLOODWIRE_TICKET_KEY:access}})
+  const issue = createTicketIssuer({secret:access})
+  const auth = issue({userId:'account',room:''})
+  assert.equal((await joinGame(socket(),access)).type,'error')
+  const player = socket()
+  const welcome = await joinGame(player,auth)
+  assert.equal(welcome.presence,true)
+  player.terminate()
+  const end = Date.now()+6500
+  while (app.hub.stats().rooms && Date.now()<end) await delay(25)
+  assert.equal(app.hub.stats().rooms,0)
+  assert.equal((await joinGame(socket(),auth,welcome.room,welcome.token)).type,'error')
+  assert.equal((await joinGame(socket(),auth)).type,'error')
+  assert.equal((await joinGame(socket(),issue({userId:'account',room:''}))).type,'welcome')
 })
 
 tlsTest('unauthorized joins, off-origin pages and query credentials cannot create rooms', async t => {
@@ -207,6 +293,7 @@ tlsTest('the container COPY list can launch a private game with only staged runt
   const misplaced = join(stage,'template/public/token.txt')
   await writeFile(misplaced,access)
   await assert.rejects(staged.startHost({...config,env:{BLOODWIRE_JOIN_KEY_FILE:misplaced}}), /outside/)
+  await assert.rejects(staged.startHost({...config,env:{BLOODWIRE_TICKET_KEY_FILE:misplaced}}), /outside/)
 })
 
 tlsTest('the private presence relay needs a join key and loads no game module', async t=>{

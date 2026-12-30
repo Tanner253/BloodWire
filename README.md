@@ -1,23 +1,44 @@
-[![BloodWire · Multiplayer you can test solo](docs/art/social.png)](https://tanner253.github.io/BloodWire/)
+[![BloodWire firing range](site/poster.png)](https://www.bloodwire.dev/)
 
 # BloodWire
 
-**A multiplayer SDK for small games.** Start a room on your laptop. Connect a browser, Godot, Unity or a native Blood client. Test a real disconnect before asking friends to play.
+**Open-source multiplayer netcode for small games.** Check a shot against the tick a player saw, restore a seat after a disconnect and test both on your laptop. Bring your existing JavaScript game server or start a room with clients in Unity, Godot, the browser and native Blood.
 
-[Try the browser lab](https://tanner253.github.io/BloodWire/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.3.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch a test](https://github.com/Tanner253/BloodWire/releases/download/v0.3.0/BloodWire-Playtest.mp4)
+[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
 
-**0.3.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+**0.4.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
 
 ## Start with the problem you have
 
 | What you need | Where to start | What you own |
 |---|---|---|
+| Check hits against moving targets | [Server rewind](REWIND.md) | Trusted positions, shot timing policy and scoring |
+| Test disconnects under different network conditions | [Automated sweep](SWEEP.md) | The game scenario and what each client must observe |
+| Limit an invitation to one player and room | [Join tickets](TICKETS.md) | Identity and authorization in your backend |
 | See a second character in an existing 3D scene | [Presence](#sync-an-existing-character) | Your controller, models and animations |
 | Make a multiplayer game with server-owned pickups and scores | [Spark Rush](#start-a-new-game) | Server rules in JavaScript and rendering in your engine |
 | Reproduce lost inventory after a disconnect | [Automated playtest](#catch-a-lost-coin) | The actions and which player fields must survive |
 | Detect a change to an old match after a refactor | [Replay](replay/README.md) | Deterministic server rules and representative recordings |
 
 For a checkout, run `npm ci` first. The extracted Windows kit includes the runtime dependency and precompiled Blood core. All commands below run from the BloodWire directory. No hosted VM or cloud account is needed for local play.
+
+## Reproduce a disputed shot
+
+```sh
+node cli.mjs range
+```
+
+Open the printed URL and invite a second player. Aim at the drone. At 150 ms, nine simulation ticks elapse before the shot arrives, plus any real network delay. Compare the current target with its recorded position when the player fired. The example caps rewind at 12 ticks (200 ms). Both players see the server’s score.
+
+Already have a server? Use `bloodwire/rewind` on its own. Feed it trusted circle or sphere positions and cover each tick. It uses the compiled Blood core for ray intersections. [Server example and limits](REWIND.md)
+
+## Test more than two open windows
+
+```sh
+node cli.mjs sweep template --players 2,3,4 --profile clean --profile wifi --profile mobile --profile 350,80,20 --seeds 17,41,97,321 --report sweep.json --junit sweep.xml
+```
+
+We cut a real WebSocket after the runner scored. In [48 local matches](verification/sweep.json), all 144 client checks confirmed the point survived and fresh inputs were acknowledged. Latency, jitter and loss were injected locally. These results describe recovery on one machine. They do not predict internet capacity. [Run your own scenario](SWEEP.md) · [JUnit report](verification/sweep.xml)
 
 ## Sync an existing character
 
@@ -74,16 +95,16 @@ The [replay checker](replay/README.md) compares deterministic server state and e
 
 ## What Blood does
 
-[Blood](https://github.com/anomalyco/blood) handles binary inputs, ordering, input expiry, jitter estimation and prediction timing. The browser and Node server load the same [WebAssembly core](web/wirecore.wasm). The [native Blood adapter](adapters/blood) also connects to WebSocket rooms. Node runs the room service, game rules and CLI. Engine components use C# and GDScript.
+[Blood](https://github.com/anomalyco/blood) handles ray intersections, binary inputs, ordering, input expiry, jitter estimation and prediction timing. The browser and Node server load the same [WebAssembly core](web/wirecore.wasm). The [native Blood adapter](adapters/blood) also connects to WebSocket rooms. Node runs the room service, game rules and CLI. Engine components use C# and GDScript.
 
 The [binary input format](wirecore/PROTOCOL.md) takes **12 bytes**. Our [repeatable test](tools/input-size.mjs) sent the same 3,600 digital controls through the JS client using both encodings. The server received 43,200 binary bytes and 184,893 JSON bytes with identical decoded inputs. The 76.6% reduction applies to those input message bodies alone. [Measurement details](BENCH.md)
 
 ## Before shipping
 
-This release targets prototypes, automated tests and small invited playtests. [Private hosting](deployment/README.md) supports TLS, shared join keys, origin checks, capacity limits, health checks and optional aggregate metrics. Development mode is for your own machine or a trusted LAN.
+This release targets prototypes, automated tests and small invited playtests. [Private hosting](deployment/README.md) supports TLS, single-use tickets or shared join keys, origin checks, capacity limits, health checks and optional aggregate metrics. Development mode is for your own machine or a trusted LAN.
 
 - Rooms live in one process. A restart ends matches. A brief transport drop can recover a seat for 4.5 seconds by default. Reloading a page loses the in-memory resume credential.
-- A shared key grants access to the playtest. It provides no player accounts, purchase verification or item persistence. Do not build a real-money economy on this example.
+- [Single-use tickets](TICKETS.md) let your account backend authorize one player per invitation. A shared key admits anyone who knows it. Player accounts, persistent inventory and purchase verification remain your responsibility.
 - The sample native Blood pilot uses local plaintext WebSockets. Unity WebGL, exported console builds, public internet capacity and production uptime are unverified.
 - Existing engine physics and game rules need explicit integration. Teams with mature networking should evaluate a small isolated feature before considering migration.
 

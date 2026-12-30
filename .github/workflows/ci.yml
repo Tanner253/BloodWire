@@ -26,6 +26,8 @@ jobs:
       - if: matrix.node == '22.x'
         run: |
           npm run test:site
+          npm run test:range
+          node cli.mjs sweep template --profile wifi --players 2 --seeds 17 --junit .cache/sweep.xml
           npm run test:devkit
           npm run test:host-browser
   container:

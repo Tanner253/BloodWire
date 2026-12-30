@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {attachGame} from './game.mjs'
 import {createPresenceHub} from './hub.mjs'
+import {createTicketGate} from './tickets.mjs'
 
 const help = `bloodwire host <game> --cert cert.pem --key key.pem [--public]
   --presence          Replace <game> with --presence for a private transform relay.\n  --bind <IP>         Default 127.0.0.1. Other interfaces require --origin.
@@ -15,7 +16,8 @@ const help = `bloodwire host <game> --cert cert.pem --key key.pem [--public]
   --public            Serve public/ and the browser SDK. These assets are public.
   --max-clients <n>   Default 32 (1–256)
   --max-rooms <n>     Default 8 (1–64)
-Set BLOODWIRE_JOIN_KEY_FILE or BLOODWIRE_JOIN_KEY. See deployment/README.md.`
+Set BLOODWIRE_TICKET_KEY_FILE for per-account admission or BLOODWIRE_JOIN_KEY_FILE
+for shared access. Direct environment values without _FILE also work. See TICKETS.md.`
 
 const sdk = ['client.js','wire.js','core.js','wirecore.wasm','pins.js']
 const types = {
@@ -66,18 +68,18 @@ async function publicFiles(base, protectedPaths) {
 // Compare fixed-size digests. Join keys must be independently generated random tokens.
 const digest = value => createHash('sha256').update(value,'utf8').digest()
 const matches = (hash, value) => typeof value === 'string' && timingSafeEqual(hash,digest(value))
-async function secret(env, name, paths, required) {
+async function secret(env, name, paths) {
   const file = env[name+'_FILE']
-  if (file && env[name]) throw Error(`Configure only one of ${name} and ${name}_FILE.`)
+  if (file !== undefined && (!file || env[name] !== undefined)) throw Error(`Configure only one of ${name} and ${name}_FILE.`)
   let token = env[name]
   if (file) {
     paths.add(await realpath(file))
     token = (await readFile(file,'utf8')).replace(/\r?\n$/,'')
   }
-  if (!required && token === undefined) return
-  if (!/^[!-~]{32,256}$/.test(token ?? ''))
+  if (token === undefined) return
+  if (typeof token !== 'string' || !/^[!-~]{32,256}$/.test(token))
     throw Error(`Set ${name} or ${name}_FILE to a random 32–256 character ASCII token without spaces.`)
-  return digest(token)
+  return token
 }
 
 function exactOrigin(origin) {
@@ -102,9 +104,14 @@ export async function startHost({
   }
   if (!cert || !key) throw Error('TLS is required. Supply --cert and --key PEM file paths.')
   const protectedPaths = new Set([await realpath(cert),await realpath(key)])
-  const access = await secret(env,'BLOODWIRE_JOIN_KEY',protectedPaths,true)
-  const metrics = await secret(env,'BLOODWIRE_METRICS_KEY',protectedPaths,false)
-  if (metrics && timingSafeEqual(access,metrics)) throw Error('Use separate keys for metrics and game access.')
+  const shared = await secret(env,'BLOODWIRE_JOIN_KEY',protectedPaths)
+  const signing = await secret(env,'BLOODWIRE_TICKET_KEY',protectedPaths)
+  if (!!shared === !!signing)
+    throw Error('Configure exactly one of BLOODWIRE_JOIN_KEY and BLOODWIRE_TICKET_KEY (or its _FILE).')
+  const monitor = await secret(env,'BLOODWIRE_METRICS_KEY',protectedPaths)
+  const access = shared && digest(shared)
+  const metrics = monitor && digest(monitor)
+  if (metrics && matches(metrics,shared ?? signing)) throw Error('Use separate keys for metrics and game access.')
   if (presence && serve) throw Error('Use --presence without --public.')
   const base = await realpath(folder)
   const assets = serve ? await publicFiles(base,protectedPaths) : new Map()
@@ -184,7 +191,8 @@ export async function startHost({
   }
   const makeHub = presence ? createPresenceHub : (server,opts) => attachGame(server,game,opts)
   const hub = makeHub(server,{
-    allowOrigin:allowUpgrade, authorize:({auth}) => matches(access,auth), allowTools:false,
+    allowOrigin:allowUpgrade, allowTools:false,
+    ...(signing ? {ticketGate:createTicketGate({secret:signing})} : {authorize:({auth}) => matches(access,auth)}),
     maxRooms,maxClients,maxBufferedBytes:256*1024,maxQueuedPerClient:64,joinTimeoutMs:5000,
     onFault:() => console.error('BloodWire stopped a room after a game error.'),
   })

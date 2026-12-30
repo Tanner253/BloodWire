@@ -1,0 +1,54 @@
+const $=id=>document.getElementById(id)
+const dialog=$('cinema')
+$('watch').onclick=()=>{
+  dialog.showModal()
+  dialog.querySelector('video').play().catch(()=>{})
+}
+$('close').onclick=()=>dialog.close()
+dialog.addEventListener('close',()=>dialog.querySelector('video').pause())
+dialog.onclick=e=>{if(e.target===dialog && !dialog.contains(document.elementFromPoint(e.clientX,e.clientY)?.parentElement))dialog.close()}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('commands').textContent);$('copy').textContent='Copied'}
+  catch{
+    const r=document.createRange();r.selectNodeContents($('commands'))
+    const s=getSelection();s.removeAllRanges();s.addRange(r)
+    $('copy').textContent='Selected'
+  }
+  setTimeout(()=>$('copy').textContent='Copy commands',1700)
+}
+const show=new IntersectionObserver(items=>{
+  for(const item of items)if(item.isIntersecting){
+    item.target.classList.add('here')
+    show.unobserve(item.target)
+  }
+},{threshold:.06})
+for(const el of document.querySelectorAll('.chapter'))show.observe(el)
+const rail=document.querySelector('.ribbon div')
+rail.textContent=('   ✦   UNITY   /   GODOT   /   WEB   /   NATIVE BLOOD   /   12-BYTE INPUTS   /   60 HZ   /   MIT LICENSE   ').repeat(6)
+rail.parentElement.setAttribute('aria-hidden','true')
+async function matrix(){
+  const data=await (await fetch('sweep.json')).json()
+  const matrix=$('matrix')
+  const buttons=[]
+  function select(b,row){
+    for(const el of buttons)el.setAttribute('aria-pressed',String(b===el))
+    const p=row.profile
+    $('case').textContent=row.players+' players · Seed '+row.seed+' · '+p.latency+' ms RTT · ±'+p.jitter+' ms jitter · '+p.loss+'% loss\n'+(row.ok?'PASS':'FAIL')+' / '+row.metrics.recoveryMs+' ms until all clients confirmed recovery'
+  }
+  let highlighted
+  for(const name of ['clean','wifi','mobile','350,80,20']){
+    const label=document.createElement('span')
+    label.textContent=({'clean':'Clean',wifi:'Wi-Fi',mobile:'Mobile','350,80,20':'Stress'})[name]
+    matrix.append(label)
+    for(const item of data.cases.filter(row=>row.profile.name===name)){
+      const b=document.createElement('button')
+      b.style.setProperty('--strength',Math.max(.34,1-item.metrics.recoveryMs/1080))
+      b.setAttribute('aria-label',label.textContent+' · '+item.players+' players · seed '+item.seed)
+      b.onclick=b.onfocus=b.onpointerenter=()=>select(b,item)
+      if(!highlighted||item.metrics.recoveryMs>highlighted.item.metrics.recoveryMs)highlighted={b,item}
+      buttons.push(b);matrix.append(b)
+    }
+  }
+  select(highlighted.b,highlighted.item)
+}
+matrix().catch(()=>{$('case').textContent='Could not load the network report.'})

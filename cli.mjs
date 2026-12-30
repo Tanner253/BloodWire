@@ -5,7 +5,9 @@ import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
 import {init,startGame} from './dev.mjs'
 
-const help = `BloodWire 0.3  ·  multiplayer development kit
+const help = `BloodWire 0.4  ·  multiplayer development kit
+  bloodwire range                 Play the multiplayer hit registration demo
+  bloodwire sweep my-game         Run seeded network and recovery tests in CI
   bloodwire presence              Share transforms without game server code on port 8792
   bloodwire playtest my-game      Check an actual disconnect, reconnect and retained player fields
   bloodwire init my-game          Create an editable project in an empty folder
@@ -19,6 +21,15 @@ const help = `BloodWire 0.3  ·  multiplayer development kit
 
 async function main([command,...args]) {
   if (!command || ['--help','-h','help'].includes(command))return console.log(help)
+  if (command==='sweep') {
+    const {sweepCLI} = await import('./tools/sweep.mjs')
+    return sweepCLI(args)
+  }
+  if (command==='range') {
+    if (args.includes('--help')) return console.log('bloodwire range [--port 8791] [--open] [--record match.bwr]')
+    if (args.includes('--lan')) throw Error('This training range is for loopback use.')
+    return main(['dev',join(import.meta.dirname,'examples/range'),...args])
+  }
   if (command==='playtest') {
     const {playtestCLI} = await import('./tools/playtest.mjs')
     return playtestCLI(args)

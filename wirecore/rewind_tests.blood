@@ -1,0 +1,57 @@
+namespace wirecore
+
+priv fn test_ray() -> Ray {
+    Ray { x: 0.0, y: 0.0, z: 0.0, dx: 8.0, dy: 0.0, dz: 0.0, max_distance: 30.0 }
+}
+
+priv fn test_sphere(x: f64, y: f64, z: f64, radius: f64, blocker: u32) -> Sphere {
+    Sphere { x: x, y: y, z: z, radius: radius, blocker: blocker }
+}
+
+test "rewind picks nearest surface with shooter excluded, tangent and far limit inclusive" {
+    let bodies: Vec<Sphere> = [
+        test_sphere(0.0, 0.0, 0.0, 1.0, 0),
+        test_sphere(30.0, 0.0, 2.0, 2.0, 0),
+        test_sphere(16.0, 0.0, 0.0, 4.0, 0),
+        test_sphere(15.0, 0.0, 0.0, 1.0, 0),
+        test_sphere(-10.0, 0.0, 0.0, 5.0, 1),
+    ]
+    let .Some(hit) = nearest_hit(test_ray(), bodies, 0) else { assert false; return }
+    assert hit.index == 2
+    assert hit.distance == 12.0
+    let .Some(edge) = nearest_hit(test_ray(), bodies[0..2], 0) else { assert false; return }
+    assert edge.index == 1
+    assert edge.distance == 30.0
+}
+
+test "rewind cover wins distance ties and a shot inside solid cover stays there" {
+    let bodies: Vec<Sphere> = [
+        test_sphere(12.0, 0.0, 0.0, 3.0, 0),
+        test_sphere(10.0, 0.0, 0.0, 1.0, 1),
+    ]
+    let .Some(hit) = nearest_hit(test_ray(), bodies, bodies.len()) else { assert false; return }
+    assert hit.index == 1
+    assert hit.distance == 9.0
+    bodies[1].x = 0.0
+    let .Some(inside) = nearest_hit(test_ray(), bodies, bodies.len()) else { assert false; return }
+    assert inside.distance == 0.0
+    bodies[1].blocker = 0
+    let .Some(exit_hit) = nearest_hit(test_ray(), bodies, bodies.len()) else { assert false; return }
+    assert exit_hit.distance == 1.0
+}
+
+test "rewind 3D ray and degenerate cases" {
+    let bodies: Vec<Sphere> = [test_sphere(0.0, 6.0, 8.0, 2.0, 0)]
+    let ray = test_ray()
+    ray.dx = 0.0
+    assert nearest_hit(ray, bodies, 1) is .None
+    ray.dy = 3.0
+    ray.dz = 4.0
+    let .Some(hit) = nearest_hit(ray, bodies, 1) else { assert false; return }
+    assert hit.distance == 8.0
+    ray.max_distance = 7.9
+    assert nearest_hit(ray, bodies, 1) is .None
+    ray.max_distance = 30.0
+    bodies[0].radius = 0.0
+    assert nearest_hit(ray, bodies, 1) is .None
+}

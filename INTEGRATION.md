@@ -1,13 +1,13 @@
 # Add multiplayer to a game
 
-BloodWire 0.3.0 is an alpha SDK. The game owns the world, player state and rules. BloodWire runs a 60 Hz simulation, delivers inputs and snapshots, and holds seats during short disconnects. Keep credentials and other private data out of player state, events and the world.
+[BloodWire](https://www.bloodwire.dev/) 0.4.0 is an alpha SDK. The game owns the world, player state and rules. BloodWire runs a 60 Hz simulation, delivers inputs and snapshots, and holds seats during short disconnects. Keep credentials and other private data out of player state, events and the world.
 
 ## Install and start
 
 Use Node.js 22.14 or newer. Install the local npm tarball shipped with the DevKit in an ESM project. Adjust the path to the extracted file. This version has no npm registry release.
 
 ```sh
-npm install ../BloodWire/bloodwire-0.3.0.tgz
+npm install ../BloodWire/bloodwire-0.4.0.tgz
 npx bloodwire init arena
 npx bloodwire dev arena
 ```
@@ -130,9 +130,29 @@ Read `hub.stats()` for aggregate counters. On shutdown, stop accepting connectio
 
 `game.stats` reports payload bytes, jitter, interpolation buffer in milliseconds, pending inputs and snapshot rate. In development the owner can call `game.simulate({latency:160, jitter:20, loss:3})`. Latency is a target round trip in milliseconds. Loss is a percentage. This delays or drops application inputs and snapshots on a reliable socket. Discrete actions and events bypass these impairments. `game.interrupt()` closes this client's transport to exercise automatic recovery.
 
+## Check hit registration
+
+Stop any existing server on port 8791, then run `npx bloodwire range` and open [the local range](http://127.0.0.1:8791/). This training game sends shots over real WebSockets with simulated shot delay. It compares the current target against server-recorded positions for the selected shot tick. Its maximum rewind is 12 ticks, or 200 ms at 60 Hz. The server decides the score.
+
+For your own game, import `createRewind` from `bloodwire/rewind`. Keep history per room, record positions on each server tick and choose the shooter, range and allowed shot age on the server. Follow [the rewind guide](REWIND.md) for examples and limits.
+
 ## Reproduce a bug
 
-Run `npx bloodwire playtest arena` to cut and restore a real connection between two local clients and the server. The optional `arena/playtest.mjs` scenario can prepare game state, list player fields in `keep` and check behavior after reconnect. Use `--json` to inspect each phase. The command exits nonzero for a lost field or failed session.
+Run `npx bloodwire playtest arena` to cut and restore a real connection between two local clients and the server. The optional `arena/playtest.mjs` must default-export a scenario object. The supported keys are `prepare`, `keep` and `after`. Without a scenario, the command tests transport recovery alone.
+
+```js
+export default {
+  async prepare({player, until}) {
+    player.action('dash')
+    await until(p => p.score === 1)
+  },
+  keep: ['score']
+}
+```
+
+Use synchronous predicates with `await until(...)`. An optional `after` hook runs after reconnect. Use `--json` to inspect retained values at four checkpoints, before the cut, offline, returned and after the follow-up. The command exits nonzero for a changed field, bad scenario or failed session. The report includes the selected values, so keep them safe to log.
+
+For CI, use `npx bloodwire sweep arena` to run the scenario across player counts, seeded packet loss, latency and jitter. Each case runs real loopback sockets with simulated network conditions. Timing depends on the machine. Use [the sweep guide](SWEEP.md) to select profiles and enable JSON or JUnit output.
 
 Start `npx bloodwire dev arena --record round.bwr` with a fresh filename outside `public/`. Reproduce the bug, stop with Ctrl+C and run `npx bloodwire replay round.bwr --game arena --json`. The CLI reports the first changed field and exits with 1 for a divergence or invalid capture. A match exits with 0.
 
@@ -142,9 +162,12 @@ For a local screenshot and note, press **F9** in the starter, type the note and 
 
 ## Host a private playtest
 
-`dev` and `serve` use plaintext sockets. `serve` turns off the development tools and note API. For an invited group, run `npx bloodwire host --help` and follow the [TLS and deployment guide](deployment/README.md). The host needs a certificate, private key and a separate shared join key. A non-loopback bind requires an exact HTTPS origin. Adding `--public` makes supported files under `public/` and the browser SDK accessible before authentication.
+`dev` and `serve` use plaintext sockets. `serve` turns off the development tools and note API. For an invited group, run `npx bloodwire host --help` and follow the [TLS and deployment guide](deployment/README.md). The host needs a certificate, private key and one admission mode. A non-loopback bind requires an exact HTTPS origin. Adding `--public` makes supported files under `public/` and the browser SDK accessible before authentication.
 
-Pass the join key from a runtime prompt as `auth` over `wss://`. Keep it out of source, logs and invitation URLs. A room code selects the room. The same shared key grants access to the host for every participant. This alpha has no per-user accounts, durable state or cross-server room migration. Restarting ends all matches.
+- **Shared key.** Set `BLOODWIRE_JOIN_KEY_FILE` for an invited group. Every holder can create rooms and join known codes.
+- **Account tickets.** Set `BLOODWIRE_TICKET_KEY_FILE` and use [the ticket issuer](TICKETS.md) from `bloodwire/tickets` on your trusted backend. After authenticating a user and checking permission, issue one ticket for creation or a specific room. Only send the individual ticket to the client.
+
+Pass the credential as `auth` over `wss://`. Keep it out of source, logs and invitation URLs. In ticket mode a reserved seat can resume with the original ticket and the private seat token even after the admission deadline. The built-in host maintains one active or reserved seat per account. Its ticket policy applies to `host` and `host --presence`. A custom `attachGame` server needs its own authorization. Restarting ends matches.
 
 ## Implement another client
 

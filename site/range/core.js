@@ -12,6 +12,12 @@ export function makeCore(bytes) {
   // scratch areas stay outside the tape so the methods can be interleaved.
   const report = new DataView(w.memory.buffer, ptr + 128, 20)
   const tape = new Uint8Array(w.memory.buffer, ptr + 256, 4096 * 12)
+  // Ray and RayHit fit before the tape. The last 16 KiB hold 256 repr(C)
+  // spheres, four float64 coordinates and a padded uint32 cover flag each.
+  const ray = new Float64Array(w.memory.buffer, ptr + 160, 7)
+  const hit = new DataView(w.memory.buffer, ptr + 216, 16)
+  const spheres = new Float64Array(w.memory.buffer, tape.byteOffset + tape.byteLength, 256 * 5)
+  const flags = new Uint32Array(w.memory.buffer, spheres.byteOffset, 256 * 10)
   const tick = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff
   const validHz = n => Number.isFinite(n) && n > 0 && Number.isFinite(1000 / n)
   const ms = n => Number.isFinite(n) && n >= 0
@@ -42,6 +48,22 @@ export function makeCore(bytes) {
     bufferMs(jitterMs, snapshotHz) {
       if (!ms(jitterMs) || !validHz(snapshotHz)) return 0
       return w.bw_buffer_ms(jitterMs, snapshotHz)
+    },
+    castRay(origin, direction, maxDistance, bodies, skipIndex = bodies.length) {
+      if (!Array.isArray(bodies) || bodies.length > 256 || !Number.isInteger(skipIndex) ||
+          skipIndex < 0 || skipIndex > bodies.length) throw new RangeError('Invalid raycast bounds')
+      ray.set([origin.x, origin.y, origin.z ?? 0, direction.x, direction.y, direction.z ?? 0, maxDistance])
+      for (let i=0; i<bodies.length; i++) {
+        const body = bodies[i]
+        const j = 5*i
+        spheres[j] = body.x
+        spheres[j+1] = body.y
+        spheres[j+2] = body.z ?? 0
+        spheres[j+3] = body.radius
+        flags[10*i+8] = body.blocker ? 1 : 0
+      }
+      if (!w.bw_raycast(ray.byteOffset, spheres.byteOffset, bodies.length, skipIndex, hit.byteOffset)) return null
+      return {index:hit.getUint32(8,true), distance:hit.getFloat64(0,true)}
     },
     pack(seq, x, y, buttons = 0) {
       if (!tick(seq) || seq === 0 || !tick(buttons) || buttons > 65535 ||

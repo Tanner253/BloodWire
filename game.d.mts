@@ -57,6 +57,8 @@ export interface GameOptions<State extends object = object, World extends object
   joinTimeoutMs?: number
   inputTimeoutTicks?: number
   allowTools?: boolean
+  /** Test-only, supplies independent simulated transport noise per peer and channel. */
+  transportRandom?(playerId: string, channel: 'input' | 'snapshot' | 'control'): number
   allowOrigin?(req: IncomingMessage): boolean
   /** Synchronous, checked for every join and resume. Only true permits entry. */
   authorize?(request: JoinRequest): boolean

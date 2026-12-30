@@ -1,6 +1,8 @@
-# Verify BloodWire 0.3.0
+# Verify BloodWire 0.4.0
 
 Run these checks from the [BloodWire source root](https://github.com/Tanner253/BloodWire/tree/main) or the extracted DevKit with Node.js 22.14 or newer. Run `npm ci` in a fresh checkout. The Windows DevKit includes `ws` and the compiled Blood core. Install development dependencies with `npm ci` before the browser, TypeScript or cross-engine checks.
+
+The [BloodWire site](https://www.bloodwire.dev/) introduces the examples. The checks below run locally.
 
 ## Fast checks
 
@@ -12,6 +14,23 @@ node --test tests/replay.test.mjs
 ```
 
 Check the Node test summary for skipped cases. The live playtest cuts a real socket and verifies that a player returns with the original point. The recorded case should report 9 ticks, 2 actions and 2 events. The replay suite also changes movement and scoring, checks the first mismatch, exercises the browser module and verifies the CLI exit codes.
+
+## Reconnect under different network conditions
+
+```sh
+node cli.mjs sweep template
+node cli.mjs sweep template --players 2 --profile wifi --seeds 17 --json
+```
+
+The first command runs six recovery cases across two and four clients and the clean, Wi-Fi and mobile profiles. The second isolates one case. Verify the number passed and check recovery times and snapshot gaps. The seed controls simulated transport decisions. Scheduling and measured delays can still vary. See [SWEEP.md](SWEEP.md) for report files and failure thresholds.
+
+## Check a delayed shot
+
+Run `node --test tests/rewind.test.mjs tests/range.test.mjs` to exercise [historical shot checks](REWIND.md) and the training rules. With Chrome and development dependencies installed, run `node tools/range-check.mjs` for the browser check.
+
+For manual testing run `node cli.mjs range` and open [the local training range](http://127.0.0.1:8791/). Aim at the moving drone. Compare the current-position result with the historical result for the same shot. The clients use live loopback sockets. The shot delay is simulated. Only historical hits within the 12-tick window can score. Stop the range before starting the template on the same port.
+
+## Replay another match
 
 For a CI check, append `--json` to the replay command. A match exits with 0. A divergence, invalid capture or load failure exits with 1. To test another game, use `node cli.mjs dev my-game --record round.bwr`, play, stop with Ctrl+C and run `node cli.mjs replay round.bwr --game my-game`. Only use game folders you trust. See the [recording format and limits](replay/README.md).
 
@@ -25,9 +44,9 @@ node cli.mjs bench --url ws://127.0.0.1:8791/wire --clients 4 --seconds 5
 
 The [benchmark](BENCH.md) creates a separate room with four automated WebSocket clients. Check snapshot gaps and acknowledgement delay. Loopback measurements apply to this machine and workload.
 
-Run `node --test tests/host.test.mjs` to check TLS admission, rejected joins, isolation, movement and shutdown. The TLS cases need OpenSSL 1.1.1+ on PATH, the `OPENSSL` environment variable pointing at the executable, or Git for Windows’ bundled OpenSSL. Check for skips. The staging test runs the selected runtime files directly in Node. Verify the Docker image, mounted file permissions and service health on the target host separately.
+Run `node --test tests/host.test.mjs tests/tickets.test.mjs` to check TLS admission, rejected joins, isolation, movement and shutdown. The [ticket tests](TICKETS.md) cover wrong-room access, concurrent reuse, one seat per account, expiry, reconnect with both credentials and the bounded replay cache. The TLS cases need OpenSSL 1.1.1+ on PATH, the `OPENSSL` environment variable pointing at the executable, or Git for Windows’ bundled OpenSSL. Check for skips. The staging test runs the selected runtime files directly in Node. Verify the Docker image, mounted file permissions and service health on the target host separately.
 
-For an actual playtest, follow [private deployment](deployment/README.md) to prepare a trusted certificate and join key, then use `node cli.mjs host` with those settings. Check `/health` and `/ready` and try a valid and invalid key. With `--public`, verify that every asset served before joining is safe to share.
+For an actual playtest, follow [private deployment](deployment/README.md) to prepare a trusted certificate and either a shared join key or a backend ticket issuer. Start `node cli.mjs host` with those settings. Check `/health` and `/ready` and try valid and invalid credentials. With `--public`, verify that every asset served before joining is safe to share.
 
 ## Browser and engines
 

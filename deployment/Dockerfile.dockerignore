@@ -3,6 +3,7 @@
 !package.json
 !package-lock.json
 !host.mjs
+!tickets.mjs
 !game.mjs
 !hub.mjs
 !web/client.js
