@@ -1,0 +1,56 @@
+namespace bloodwire
+
+test "only a boolean true negotiates binary input" {
+    assert binary_welcome(r#"{"binaryInput":true}"#)
+    assert !binary_welcome(r#"{"binaryInput":false}"#)
+    assert !binary_welcome(r#"{"binaryInput":"true"}"#)
+    assert !binary_welcome(r#"{"other":{"binaryInput":true}}"#)
+}
+
+test "native pilot shares the wirecore v1 canonical vector" {
+    let packet: Vec<u8> = Vec.filled(wirecore.INPUT_BYTES, 0)
+    let input = wirecore.Input { x: -1.0, y: 0.5, seq: 0x12345678, buttons: 0x8001 }
+    assert wirecore.encode(mut packet, input)
+    let expected: Vec<u8> = [66, 87, 1, 1, 120, 86, 52, 18, 129, 64, 1, 128]
+    assert packet == expected
+    assert !wirecore.encode(mut packet, wirecore.Input { x: 1.1, y: 0.0, seq: 1, buttons: 0 })
+}
+
+test "joining escapes user text and always uses a single JSON object" {
+    let encoded = join_message("", "M\"x\\y")
+    assert encoded == r#"{"type":"join","room":"","name":"M\"x\\y"}"#
+}
+
+test "custom actions validate names and data lengths" {
+    assert (try action_message("dash", "{}")).is_ok()
+    assert (try action_message("pick.slot-1", "{}")).is_ok()
+    assert (try action_message("1bad", "{}")).is_err()
+    assert (try action_message("a\"b", "{}")).is_err()
+}
+
+test "frames decode positions, score and sequence without losing custom JSON" {
+    let text = r#"{"type":"frame","tick":42,"world":{"level":3},"players":[{"id":"p1","name":"Sam","ack":5,"x":-9.25,"y":5,"score":7}]}"#
+    let .Snapshot(f) = parse(text) ?? Message.Other else { assert false; return }
+    assert f.tick == 42
+    assert f.players.len() == 1
+    assert f.players[0].x == -9.25
+    assert f.players[0].y == 5.0
+    assert f.players[0].score == 7.0
+    assert f.players[0].ack == 5
+    assert f.json == text
+}
+
+test "event retains structured data" {
+    let text = r#"{"type":"event","name":"spark","tick":9,"data":{"x":2}}"#
+    let .Event { name, data, tick } = parse(text) ?? Message.Other else { assert false; return }
+    assert name == "spark"
+    assert data == r#"{"x":2}"#
+    assert tick == 9
+    assert (try parse("bad")).is_err()
+}
+
+test "the host can emit an event without a payload" {
+    let text = r#"{"type":"event","name":"jump","tick":1}"#
+    let .Event { data, .. } = parse(text) ?? Message.Other else { assert false; return }
+    assert data == "null"
+}

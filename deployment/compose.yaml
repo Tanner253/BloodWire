@@ -1,0 +1,40 @@
+services:
+  playtest:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    command:
+      - template
+      - --public
+      - --bind
+      - 0.0.0.0
+      - --origin
+      - "${PLAY_ORIGIN:-https://localhost:9443}"
+      - --cert
+      - /run/secrets/certificate
+      - --key
+      - /run/secrets/private_key
+    ports:
+      - "${PLAY_BIND_IP:-127.0.0.1}:9443:9443"
+    environment:
+      PLAY_ORIGIN: "${PLAY_ORIGIN:-https://localhost:9443}"
+      BLOODWIRE_JOIN_KEY_FILE: /run/secrets/join_key
+    secrets:
+      - certificate
+      - private_key
+      - join_key
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    stop_grace_period: 5s
+    restart: "no"
+secrets:
+  certificate:
+    file: "${PLAY_CERT:?Set PLAY_CERT to an absolute PEM certificate path}"
+  private_key:
+    file: "${PLAY_TLS_KEY:?Set PLAY_TLS_KEY to an absolute PEM private key path}"
+  join_key:
+    file: "${PLAY_JOIN_KEY_FILE:?Set PLAY_JOIN_KEY_FILE to an absolute token file path}"

@@ -1,0 +1,109 @@
+export type Status = 'offline' | 'connecting' | 'online' | 'reconnecting'
+export type SnapshotHz = 10 | 12 | 15 | 20 | 30 | 60
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
+
+// Keep the server entry point usable in Node projects without the DOM lib.
+type CompiledWasm = typeof globalThis extends {
+  WebAssembly: { Module: { prototype: infer Module } }
+} ? Module & object : never
+
+export interface Input {
+  readonly x: number
+  readonly y: number
+  readonly buttons: number
+}
+
+/** State is the object returned by the game’s spawn function. */
+export type Player<State extends object = object> = State & {
+  readonly id: string
+  readonly name: string
+  readonly connected: boolean
+  readonly ack: number
+}
+
+export type Move<State extends object> = (player: Player<State>, input: Input, dt: number) => void
+
+export interface Network {
+  /** Round-trip time and jitter in milliseconds. Loss is a percentage. */
+  latency: number
+  jitter: number
+  loss: number
+}
+
+export interface Frame<State extends object = object, World extends object = object> {
+  type: 'frame'
+  tick: number
+  epoch: number
+  players: Player<State>[]
+  world: World
+  owner: string | null
+  network: Network
+  sent: number
+  dropped: number
+}
+
+export interface GameEvent {
+  type: 'event'
+  name: string
+  tick: number
+  data: Json
+}
+
+export interface ClientEvents<State extends object, World extends object> {
+  status: Status
+  frame: Frame<State, World>
+  event: GameEvent
+  error: string
+}
+
+export interface ConnectOptions<State extends object = object> {
+  /** Defaults to /wire on the page’s current host. Required outside a browser. */
+  url?: string
+  room?: string
+  name?: string
+  auth?: Json
+  autoReconnect?: boolean
+  timeoutMs?: number
+  wasm?: CompiledWasm | ArrayBuffer | ArrayBufferView
+  /** Use the same synchronous movement function as the server for prediction. */
+  move?: Move<State>
+  predict?: boolean
+  /** Mutate the first argument to interpolate a remote player. */
+  interpolate?: false | null | ((player: Player<State>, a: Player<State>, b: Player<State>, t: number) => void)
+}
+
+export interface ClientStats {
+  sent: number
+  received: number
+  jitter: number
+  buffer: number
+  pending: number
+  snapshotHz: SnapshotHz
+}
+
+export interface GameClient<State extends object = object, World extends object = object> {
+  readonly id: string
+  readonly room: string
+  readonly owner: boolean
+  readonly status: Status
+  readonly ping: number
+  readonly inviteURL: string
+  readonly tools: boolean
+  readonly stats: ClientStats
+  readonly latest: Frame<State, World> | null
+  predict: boolean
+  /** Subscribe and return an unsubscribe function. */
+  on<K extends keyof ClientEvents<State, World>>(event: K, handler: (value: ClientEvents<State, World>[K]) => void): () => void
+  input(x: number, y: number, buttons?: number): void
+  action(name: string, data?: Json): boolean
+  /** Test automatic reconnection in development. Only interrupts this client. */
+  interrupt(): boolean
+  simulate(network?: Partial<Network>): boolean
+  /** A renderable copy with prediction and interpolation applied, once a frame arrives. */
+  sample(): Frame<State, World> | null
+  close(): void
+}
+
+export function connectGame<State extends object = object, World extends object = object>(
+  options?: ConnectOptions<State>
+): Promise<GameClient<State, World>>

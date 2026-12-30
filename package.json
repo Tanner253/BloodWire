@@ -1,0 +1,56 @@
+{
+  "name": "bloodwire",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node cli.mjs dev template",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build.mjs",
+    "dev": "node cli.mjs dev template",
+    "bench": "node cli.mjs bench",
+    "test:devkit": "node tools/kit-check.mjs",
+    "test:interop": "node tools/interop.mjs",
+    "release": "node tools/release.mjs",
+    "test:types": "tsc --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --module NodeNext --target ES2022 --types node examples/web.ts",
+    "test:playmode": "node tools/unity-playmode.mjs",
+    "test:host-browser": "node tools/host-check.mjs",
+    "playtest": "node cli.mjs playtest template",
+    "presence": "node cli.mjs presence",
+    "site": "node tools/site.mjs",
+    "test:site": "node tools/site.mjs --check && node tools/site-check.mjs"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./web/client.d.ts",
+      "default": "./web/client.js"
+    },
+    "./server": {
+      "types": "./game.d.mts",
+      "default": "./game.mjs"
+    },
+    "./presence": "./web/presence.js",
+    "./wirecore.wasm": "./web/wirecore.wasm"
+  },
+  "bin": {
+    "bloodwire": "./cli.mjs"
+  },
+  "description": "Self-hosted multiplayer SDK with cross-engine clients and deterministic match replays.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tanner253/BloodWire.git"
+  },
+  "homepage": "https://tanner253.github.io/BloodWire/"
+}

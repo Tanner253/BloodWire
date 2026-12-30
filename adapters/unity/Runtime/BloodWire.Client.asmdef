@@ -1,0 +1,8 @@
+{
+  "name": "BloodWire.Client",
+  "rootNamespace": "BloodWire",
+  "overrideReferences": true,
+  "precompiledReferences": ["Newtonsoft.Json.dll"],
+  "noEngineReferences": false,
+  "autoReferenced": true
+}

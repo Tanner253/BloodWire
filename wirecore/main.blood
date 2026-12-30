@@ -1,0 +1,104 @@
+namespace wirecore
+
+@derive(Copy)
+@repr(C)
+pub struct Body {
+    x: f64,
+    y: f64,
+    vx: f64,
+    vy: f64,
+    angle: f64,
+}
+
+@export("bw_step")
+pub fn step(mut body: Body, x: f64, y: f64) {
+    let mag = std.f64.sqrt(x * x + y * y)
+    let scale = 5.8 / std.num.max(mag, 1.0)
+    body.vx += (x * scale - body.vx) * 0.24
+    body.vy += (y * scale - body.vy) * 0.24
+    if mag > 0.01 {
+        body.angle = std.f64.atan2(y, x)
+    }
+    body.x = std.f64.clamp(body.x + body.vx, 32.0, 1168.0)
+    body.y = std.f64.clamp(body.y + body.vy, 59.0, 682.0)
+}
+
+pub fn main() {}
+
+// BloodWire operates at 60 ticks per second. A transport may send fewer
+// snapshots. Reconcile predicted state by replaying unacknowledged commands.
+@export("bw_advance")
+pub fn advance(mut body: Body, x: f64, y: f64, ticks: u32) {
+    for _ in 0..std.num.min(ticks, 120u32) {
+        step(mut body, x, y)
+    }
+}
+
+// Remote presentation. Interpolate the shortest arc across the angle seam.
+@export("bw_blend")
+pub fn blend(mut a: Body, b: Body, alpha: f64) {
+    let f = std.f64.clamp(alpha, 0.0, 1.0)
+    a.x += (b.x - a.x) * f
+    a.y += (b.y - a.y) * f
+    a.vx += (b.vx - a.vx) * f
+    a.vy += (b.vy - a.vy) * f
+    let pi = 3.141592653589793
+    let delta = b.angle - a.angle
+    if delta > pi { delta -= 2.0 * pi }
+    if delta < -pi { delta += 2.0 * pi }
+    a.angle += delta * f
+    if a.angle > pi { a.angle -= 2.0 * pi }
+    if a.angle < -pi { a.angle += 2.0 * pi }
+}
+
+// Delay in ms or -1 to drop. Entropy is supplied by the caller so a trace
+// can be reproduced exactly. Latency and jitter describe a full round trip.
+@export("bw_channel")
+pub fn channel(rtt: f64, jitter: f64, loss: f64, drop_draw: f64, noise: f64) -> f64 {
+    if drop_draw * 100.0 < loss { return -1.0 }
+    std.num.max(0.0, (rtt + jitter * (2.0 * noise - 1.0)) / 2.0)
+}
+
+// Ignore duplicate / reordered input, and expire held input after a silence.
+@export("bw_accept")
+pub fn accept(last: u32, seq: u32) -> bool {
+    ordered(last, seq)
+}
+
+@export("bw_drive")
+pub fn drive(mut body: Body, x: f64, y: f64, age: u32) {
+    if !active(age, 30u32) { step(mut body, 0.0, 0.0) }
+    else { step(mut body, x, y) }
+}
+
+@export("bw_bot")
+pub fn bot(mut body: Body, tx: f64, ty: f64, speed: f64) {
+    let dx = tx - body.x
+    let dy = ty - body.y
+    let gain = speed / std.num.max(1.0, std.f64.sqrt(dx * dx + dy * dy))
+    step(mut body, dx * gain, dy * gain)
+}
+
+@export("bw_collect")
+pub fn collect(body: Body, x: f64, y: f64) -> bool {
+    let dx = x - body.x
+    let dy = y - body.y
+    dx * dx + dy * dy <= 900.0
+}
+
+test "delivery timing and ordering" {
+    assert channel(100.0, 10.0, 0.0, 0.5, 1.0) == 55.0
+    assert channel(50.0, 80.0, 0.0, 0.5, 0.0) == 0.0
+    assert channel(80.0, 0.0, 5.0, 0.02, 0.5) < 0.0
+    assert accept(8, 9)
+    assert !accept(9, 9)
+    assert !accept(9, 8)
+}
+
+test "input replay and arena bounds" {
+    let a = Body { x: 600.0, y: 300.0, vx: 0.0, vy: 0.0, angle: 0.0 }
+    advance(mut a, 1.0, 0.0, 120)
+    assert a.x == 1168.0
+    assert a.y == 300.0
+    assert collect(a, 1168.0, 304.0)
+}

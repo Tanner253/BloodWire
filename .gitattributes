@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.wasm binary
+*.woff2 binary
+*.png binary
+*.svg text
+*.bwr text eol=lf

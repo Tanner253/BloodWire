@@ -1,0 +1,1 @@
+{"ok":true,"id":"p2","phases":{"before":{"tick":6,"connected":true,"values":{"coins":1}},"offline":{"tick":9,"connected":false,"values":{"coins":1}},"returned":{"tick":24,"connected":true,"values":{"coins":1}},"after":{"tick":36,"connected":true,"values":{"coins":1}}},"failures":[]}

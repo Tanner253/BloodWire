@@ -1,0 +1,19 @@
+# Keep credentials, local state, tests and development tools out of the build context.
+**
+!package.json
+!package-lock.json
+!host.mjs
+!game.mjs
+!hub.mjs
+!web/client.js
+!web/core.js
+!web/wire.js
+!web/pins.js
+!web/wirecore.wasm
+!template/game.mjs
+!template/public/index.html
+!template/public/main.js
+!template/public/move.js
+!template/public/art.js
+!template/public/style.css
+!deployment/health.mjs

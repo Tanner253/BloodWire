@@ -1,0 +1,7 @@
+*.exe
+*.obj
+*.pdb
+*.lib
+*.exp
+/bloodwire
+.blood/

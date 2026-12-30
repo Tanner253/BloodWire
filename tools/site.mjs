@@ -1,0 +1,19 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import {join,resolve,dirname} from 'node:path'
+const root=resolve(import.meta.dirname,'..')
+const assets={
+  'verification/bug.json':'bug.json','verification/fixed.json':'fixed.json',
+  'replay/browser.mjs':'browser.js', 'replay/format.mjs':'format.js',
+  'replay/spark-rush.bwr':'spark-rush.bwr','template/game.mjs':'game.js',
+  'template/public/move.js':'public/move.js','template/public/art.js':'public/art.js',
+  'web/core.js':'core.js','web/wirecore.wasm':'wirecore.wasm','verification/match.json':'match.json'
+}
+for(const [src,name] of Object.entries(assets)){
+  const dest=join(root,'docs/engine',name)
+  await mkdir(dirname(dest),{recursive:true})
+  const raw=await readFile(join(root,src))
+  const data=src==='replay/browser.mjs'?Buffer.from(raw.toString().replaceAll('./format.mjs','./format.js')):raw
+  if(process.argv.includes('--check')){
+    if(!(await readFile(dest)).equals(data))throw Error('Refresh site assets: '+src)
+  } else await writeFile(dest,data)
+}

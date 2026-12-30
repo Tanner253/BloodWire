@@ -1,0 +1,74 @@
+namespace wirecore
+
+test "input v1 little-endian canonical vector" {
+    let buf: Vec<u8> = Vec.filled(12, 0)
+    let inp = Input { seq: 0x12345678, x: -1.0, y: 0.5, buttons: 0x8001 }
+    assert encode(mut buf, inp)
+    let expected: Vec<u8> = [66, 87, 1, 1, 120, 86, 52, 18, 129, 64, 1, 128]
+    assert buf == expected
+    let .Some(decoded) = decode(buf) else { assert false; return }
+    assert decoded.seq == inp.seq
+    assert decoded.x == -1.0
+    assert decoded.y == 64.0 / 127.0
+    assert decoded.buttons == inp.buttons
+}
+
+test "malformed packets are rejected before reads or writes" {
+    let buf: Vec<u8> = Vec.filled(12, 0)
+    let short: Vec<u8> = []
+    let inp = Input { seq: 1, x: 0.0, y: 0.0, buttons: 0 }
+    assert !encode(mut short, inp)
+    assert decode(short).is_none()
+    assert encode(mut buf, inp)
+    buf[9] = 128
+    assert decode(buf).is_none()
+    inp.seq = 0
+    assert !encode(mut buf, inp)
+    assert buf[9] == 128
+}
+
+test "reconciliation expiry and snapshot timing" {
+    assert active(30, 30)
+    assert !active(31, 30)
+    assert ordered(4096, 8192)
+    assert !ordered(4096, 8193)
+    assert replay_ticks(0, 95, 60, 100, 20) == 15
+    assert replay_ticks(99, 12, 50, 100, 10) == 0
+    assert observe_jitter(0.0, 66.0, 20.0) == 1.0
+    assert buffer_ms(12.5, 20.0) == 75.0
+}
+
+// The test's input storage is separate from the operation under test.
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn inspect_without_allocating(bytes: [u8]) -> Option<TapeReport> {
+    inspect_tape(bytes)
+}
+
+test "a borrowed tape counts skipped inputs and rising bits without allocation" {
+    let tape: [u8; 48] = [
+        66, 87, 1, 1, 9, 0, 0, 0, 129, 127, 3, 0,
+        66, 87, 1, 1, 12, 0, 0, 0, 0, 0, 2, 128,
+        66, 87, 1, 1, 13, 0, 0, 0, 0, 0, 2, 128,
+        66, 87, 1, 1, 15, 0, 0, 0, 0, 0, 3, 0,
+    ]
+    let .Some(ok) = inspect_without_allocating(tape) else { assert false; return }
+    assert ok.count == 4 && ok.missed == 3 && ok.presses == 4
+    assert ok.malformed_index == -1 && ok.out_of_order_index == -1
+    let .Some(part) = inspect_without_allocating(tape[..47]) else { assert false; return }
+    assert part.count == 3 && part.malformed_index == 3
+    assert part.presses == 3 && part.missed == 2
+    tape[28] = 12
+    let .Some(duplicate) = inspect_without_allocating(tape) else { assert false; return }
+    assert duplicate.count == 2 && duplicate.out_of_order_index == 2
+    tape[2] = 99
+    let .Some(bad) = inspect_without_allocating(tape) else { assert false; return }
+    assert bad.malformed_index == 0 && bad.out_of_order_index == -1
+}
+
+test "empty input is valid and the tape size bound is checked before reading" {
+    let empty: Vec<u8> = []
+    let .Some(ok) = inspect_without_allocating(empty) else { assert false; return }
+    assert ok.count == 0 && ok.malformed_index == -1 && ok.out_of_order_index == -1
+    let oversized: Vec<u8> = Vec.filled(MAX_TAPE_BYTES + 1, 0)
+    assert inspect_without_allocating(oversized).is_none()
+}

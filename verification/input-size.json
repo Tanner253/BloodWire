@@ -1,0 +1,8 @@
+{
+  "inputs": 3600,
+  "jsonBytes": 184893,
+  "binaryBytes": 43200,
+  "percentSmaller": 76.64,
+  "scope": "uncompressed input message bodies only",
+  "decodedIdentically": true
+}

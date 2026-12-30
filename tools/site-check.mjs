@@ -1,0 +1,94 @@
+import {chromium} from 'playwright-core'
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {readFile,mkdir} from 'node:fs/promises'
+import {extname,resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import {startPresence} from './presence.mjs'
+
+const root=resolve(import.meta.dirname,'..')
+const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.wasm':'application/wasm',
+  '.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'}
+const server=createServer(async(req,res)=>{
+  const path=req.url.slice('/BloodWire/'.length)||'index.html'
+  try{
+    if(!req.url.startsWith('/BloodWire/') || !/^[\w/-]+\.[\w]+$/.test(path))throw Error()
+    const body=await readFile(resolve(root,'docs',path))
+    res.writeHead(200,{'content-type':types[extname(path)]||'application/octet-stream'})
+    res.end(body)
+  }catch{res.writeHead(404);res.end()}
+})
+const folder=resolve(root,'.cache')
+await mkdir(folder,{recursive:true})
+server.listen(0,'127.0.0.1')
+await once(server,'listening')
+const url='http://127.0.0.1:'+server.address().port+'/BloodWire/'
+let browser,relay
+try {
+  browser=await chromium.launch({channel:'chrome',headless:true})
+  const errors=[]
+  const page=await browser.newPage({reducedMotion:'reduce'})
+  page.setDefaultTimeout(5500)
+  page.on('pageerror',e=>errors.push(String(e)))
+  page.on('response',r=>{if(r.status()>=400)errors.push([r.url(),r.status()])})
+  await page.goto(url)
+  await page.evaluate(()=>document.fonts.ready)
+  await page.waitForSelector('#score li')
+  await page.waitForFunction(()=>document.querySelector('#inspect').textContent==='All packets valid')
+  assert.match(await page.innerText('#outcome'),/FAIL.*tick 9/)
+  assert.match(await page.innerText('#report'),/tick 7/)
+  assert.match(await page.innerText('#detail'),/players\[1\]\.score/)
+  for(const width of [1440,1024,800,768,390,320]){
+    await page.setViewportSize({width,height:900})
+    const bad=await page.evaluate(()=>[...document.querySelectorAll('html,body, .console,.run, .pitch, .ports')].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.scrollWidth,e.clientWidth]))
+    assert.deepEqual(bad,[],String(width)+'px overflow '+JSON.stringify(bad))
+    if([1440,390].includes(width))await page.screenshot({path:resolve(folder,'site'+width+'.png')})
+  }
+  await page.click('[data-run=fixed]')
+  assert.match(await page.innerText('#outcome'),/PASS/)
+  await page.click('[data-points="1"]')
+  await page.click('#check')
+  assert.match(await page.innerText('#report'),/PASS.*9 ticks/)
+  assert.doesNotMatch(await page.innerText('#detail'),/undefined/)
+  await page.click('[data-tick="231"]')
+  assert.match(await page.innerText('#score'),/Unity.*offline/)
+  await page.click('[data-tick="249"]')
+  assert.doesNotMatch(await page.innerText('#score'),/offline/)
+  await page.click('#play')
+  await page.waitForFunction(()=>document.querySelector('#readout').textContent!=='TICK 0249')
+  await page.click('#play')
+  for(const [mode,pattern] of [['skip',/Missing sequence #2/],['bad',/Malformed packet #4/]]){
+    await page.click('[data-test='+mode+']')
+    assert.match(await page.innerText('#inspect'),pattern)
+  }
+  await page.setViewportSize({width:1200,height:630})
+  await page.evaluate(()=>scrollTo(0,0))
+  if(process.argv.includes('--card')){
+    await page.addStyleTag({content:`
+    .wrap{width:1100px} header{border:0;position:absolute;left:50px;top:28px;z-index:2}
+    .word{font-size:50px;gap:9px}.word img{width:54px;height:54px}
+    .hero{height:630px;grid-template-columns:56fr 44fr;padding:0}
+    .art img{width:115%}.pitch{padding-top:105px}
+    h1{font-size:82px;margin:0 0 36px}.pitch p{font-size:21px;max-width:44ch}
+    .eyebrow,nav,.actions,.aux{display:none}
+    `})
+    await page.evaluate(()=>document.fonts.ready)
+    await page.screenshot({path:resolve(root,'docs/art/social.png')})
+  }
+  assert.deepEqual(errors,[])
+  relay=await startPresence({port:0})
+  await page.goto(relay.url)
+  await page.waitForFunction(()=>document.querySelector('#title').textContent.startsWith('Room '))
+  const peer=await browser.newPage()
+  peer.setDefaultTimeout(4500)
+  await peer.goto(await page.locator('#join').evaluate(e=>e.href))
+  await page.locator('input').first().focus()
+  await page.keyboard.press('End')
+  await peer.waitForFunction(()=>document.querySelector('#peers').textContent.includes('x 10.0'))
+  assert.deepEqual(errors,[])
+  console.log('PASS · 6 layouts, coin loss, replay, match, Wasm inspector, two real browser clients exchanging poses')
+}finally{
+  await browser?.close()
+  await relay?.close()
+  server.close()
+}

@@ -1,0 +1,17 @@
+{
+  "name": "com.bloodwire.client",
+  "displayName": "BloodWire Client",
+  "version": "0.3.0",
+  "unity": "2022.3",
+  "description": "Play a BloodWire game from a Unity desktop project using WebSockets.",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  },
+  "samples": [
+    {
+      "displayName": "Arena",
+      "description": "Add BloodWireArena to an empty GameObject and enter Play mode.",
+      "path": "Samples~/Arena"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+; Godot 4 Spark Rush example
+config_version=5
+
+[application]
+config/name="Spark Rush"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=600
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.04, 0.05, 0.1, 1)

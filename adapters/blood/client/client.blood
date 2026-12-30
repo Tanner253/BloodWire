@@ -1,0 +1,208 @@
+namespace bloodwire
+
+/// The application owns each connection until close consumes it. A session
+/// has its own sequence space and a reusable movement packet.
+pub linear struct Client {
+    priv socket: http.WsConn,
+    priv seq: u32,
+    priv binary_input: bool,
+    priv packet: Vec<u8>,
+}
+
+@derive(Copy, std.Show)
+pub enum Error { Connect, Transport, InvalidInput, InvalidAction, InvalidMessage }
+
+pub struct Player {
+    pub id: str,
+    pub name: str,
+    pub x: f64,
+    pub y: f64,
+    pub score: f64,
+    pub ack: u64,
+    pub connected: bool,
+}
+
+pub struct Frame {
+    pub tick: u64,
+    pub players: Vec<Player>,
+    pub json: str,
+}
+
+pub enum Message {
+    Welcome { room: str, id: str, owner: bool },
+    Snapshot(Frame),
+    Event { name: str, data: str, tick: u64 },
+    Rejected(str),
+    Timeout,
+    Closed,
+    Other,
+}
+
+/// Open a ws:// session on loopback or a trusted LAN. No TLS service is active.
+pub fn connect(url: str) -> Client
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    let config = http.WsDialConfig {
+        allow_insecure: true, allow_private_ips: true, connect_timeout_ms: 3000,
+    }
+    provide { tls.Disabled, http.LiteralLookup, std.sys.TlsRoots.Empty } {
+        let socket = http.WsConn.connect(url, [], .None, config) catch {
+            e => fail Error.Connect,
+        }
+        Client {
+            socket: move socket, seq: 0, binary_input: false,
+            packet: Vec.filled(wirecore.INPUT_BYTES, 0),
+        }
+    }
+}
+
+priv fn Client.send(mut c: Client, text: str)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    if text.len() > 4096 { fail Error.InvalidInput }
+    provide { tls.Disabled } {
+        c.socket.send_text(text, http.read_deadline(std.sys.Clock.now(), 2000)) catch {
+            e => fail Error.Transport,
+        }
+    }
+}
+
+priv fn join_message(room: str, name: str) -> str {
+    let code = std.json.encode(room)
+    let player = std.json.encode(name)
+    "{\"type\":\"join\",\"room\":$code,\"name\":$player}"
+}
+
+pub fn Client.join(mut c: Client, room: str, name: str)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    c.send(join_message(room, name))?
+}
+
+pub fn Client.create(mut c: Client, name: str)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    c.join("", name)?
+}
+
+/// Optional application-defined payload for the game hub's authorize callback.
+/// Pass an empty room code to create a room with this payload.
+pub fn Client.join_with<T: std.Json>(mut c: Client, room: str, name: str, auth: T)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    let code = std.json.encode(room)
+    let player = std.json.encode(name)
+    let data = std.json.encode(auth)
+    c.send("{\"type\":\"join\",\"room\":$code,\"name\":$player,\"auth\":$data}")?
+}
+
+/// True after a host has advertised wirecore v1 movement in its welcome.
+pub fn Client.uses_binary(c: Client) -> bool {
+    c.binary_input
+}
+
+/// Send one sample, advancing the counter only on a successful write.
+pub fn Client.input(mut c: Client, x: f64, y: f64, buttons: u16) -> u32
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    if c.seq == 0xffffffff { fail Error.InvalidInput }
+    let seq = c.seq + 1
+    if c.binary_input {
+        let sample = wirecore.Input { x: x, y: y, seq: seq, buttons: buttons.to_u32() }
+        if !wirecore.encode(mut c.packet, sample) { fail Error.InvalidInput }
+        provide { tls.Disabled } {
+            c.socket.send_binary(c.packet, http.read_deadline(std.sys.Clock.now(), 2000)) catch {
+                e => fail Error.Transport,
+            }
+        }
+    } else {
+        if !std.f64.is_finite(x) || !std.f64.is_finite(y) || std.f64.abs(x) > 1.0
+            || std.f64.abs(y) > 1.0 { fail Error.InvalidInput }
+        c.send("{\"type\":\"input\",\"seq\":$seq,\"x\":$x,\"y\":$y,\"buttons\":$buttons}")?
+    }
+    c.seq = seq
+    seq
+}
+
+priv fn action_message(name: str, data: str) -> str fails { Error } {
+    if name.is_empty() || name.len() > 48 || data.len() > 2048
+        || !std.text.is_ascii_alpha(name.byte(0)) { fail Error.InvalidAction }
+    for i in 1..name.len() {
+        let b = name.byte(i)
+        if !std.text.is_ascii_alnum(b) && b != '_' && b != '.' && b != '-' {
+            fail Error.InvalidAction
+        }
+    }
+    "{\"type\":\"action\",\"name\":\"$name\",\"data\":$data}"
+}
+
+pub fn Client.action(mut c: Client, name: str)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    c.send(action_message(name, "{}")?)?
+}
+
+pub fn Client.action_with<T: std.Json>(mut c: Client, name: str, data: T)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    c.send(action_message(name, std.json.encode(data))?)?
+}
+
+priv fn parse(text: str) -> Message fails { std.json.Bad } {
+    let msg = std.json.Cursor.new(text)
+    let kind = msg.field("type")?.as_str()?
+    if kind == "welcome" {
+        return .Welcome {
+            room: msg.field("room")?.as_str()?,
+            id: msg.field("id")?.as_str()?,
+            owner: msg.bool_or("owner", false)?,
+        }
+    }
+    if kind == "error" { return .Rejected(msg.field("message")?.as_str()?) }
+    if kind == "event" {
+        let data = if msg.get_field("data")? is .Some(field) {
+            std.text.from_utf8_slice(field.raw()?) ?? "null"
+        } else { "null" }
+        return .Event {
+            name: msg.field("name")?.as_str()?,
+            data: move data,
+            tick: msg.u64_or("tick", 0)?,
+        }
+    }
+    if kind != "frame" { return .Other }
+    let list = msg.field("players")?
+    let players: Vec<Player> = []
+    loop {
+        let .Some(p) = list.next_elem()? else { break }
+        players.push(Player {
+            id: p.field("id")?.as_str()?,
+            name: p.str_or("name", "")?,
+            x: p.f64_or("x", 0.0)?,
+            y: p.f64_or("y", 0.0)?,
+            score: p.f64_or("score", 0.0)?,
+            ack: p.u64_or("ack", 0)?,
+            connected: p.bool_or("connected", true)?,
+        })
+    }
+    .Snapshot(Frame { tick: msg.field("tick")?.as_u64()?, players: move players, json: text.clone() })
+}
+
+priv fn binary_welcome(text: str) -> bool {
+    let msg = std.json.Cursor.new(text)
+    msg.bool_or("binaryInput", false) ?? false
+}
+
+/// Wait up to timeout_ms. The WebSocket library handles ping/pong frames.
+pub fn Client.receive(mut c: Client, timeout_ms: u64) -> Message
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error } {
+    provide { tls.Disabled } {
+        let deadline = http.read_deadline(std.sys.Clock.now(), timeout_ms)
+        let event = c.socket.next_event(deadline) catch { e => fail Error.Transport }
+        let .Some(ev) = event else { return .Timeout }
+        if ev is .Closed(_) { return .Closed }
+        let .Message(.Text(text)) = ev else { return .Other }
+        let message = parse(text) catch { e => fail Error.InvalidMessage }
+        if message is .Welcome { .. } { c.binary_input = binary_welcome(text) }
+        message
+    }
+}
+
+pub fn Client.close(move c: Client)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
+    let Client { socket, seq: _, binary_input: _, packet: _ } = move c
+    provide { tls.Disabled } {
+        socket.close(http.WsClose.normal(), 300)
+    }
+}

@@ -1,0 +1,45 @@
+name: BloodWire
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: ['22.x', '24.x']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run test:types
+      - run: node tools/input-size.mjs
+      - run: node cli.mjs playtest examples/coins
+      - run: node cli.mjs replay replay/spark-rush.bwr --game template
+      - run: node tools/site.mjs --check
+      - if: matrix.node == '22.x'
+        run: |
+          npm run test:site
+          npm run test:devkit
+          npm run test:host-browser
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -f deployment/Dockerfile -t bloodwire:test .
+      - name: Verify the runtime as an unprivileged user
+        run: |
+          docker run --rm --entrypoint node bloodwire:test --input-type=module -e "
+            import {startHost} from './host.mjs'
+            import rules from './template/game.mjs'
+            if (!process.getuid() || !rules.move || !startHost) process.exit(1)
+          "

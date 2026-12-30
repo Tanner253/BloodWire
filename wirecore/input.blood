@@ -1,0 +1,178 @@
+namespace wirecore
+
+/// Wire-format v1 uses a fixed 12-byte packet. See PROTOCOL.md for the layout.
+pub const INPUT_BYTES: u64 = 12
+
+/// Local input record, distinct from the packed representation on the wire.
+/// The field order also defines the output layout used by the Wasm binding.
+@derive(Copy)
+@repr(C)
+pub struct Input {
+    x: f64,
+    y: f64,
+    seq: u32,
+    buttons: u32,
+}
+
+priv fn valid_axis(v: f64) -> bool {
+    std.f64.is_finite(v) && v >= -1.0 && v <= 1.0
+}
+
+priv fn quantize(v: f64) -> u8 {
+    std.f64.round(v * 127.0).to_i32().to_u8()
+}
+
+/// Validate the complete input before touching the caller's buffer.
+pub fn encode(mut packet: [u8], input: Input) -> bool {
+    if packet.len() != INPUT_BYTES || input.seq == 0 || input.buttons > 65535
+        || !valid_axis(input.x) || !valid_axis(input.y) { return false }
+    packet[0] = 'B'
+    packet[1] = 'W'
+    packet[2] = 1
+    packet[3] = 1
+    std.bytes.store_u32_le_slice(mut packet, 4, input.seq)
+    packet[8] = quantize(input.x)
+    packet[9] = quantize(input.y)
+    std.bytes.store_u16_le_slice(mut packet, 10, input.buttons.to_u16())
+    true
+}
+
+/// Reject noncanonical axes (-128), unknown versions/types, and trailing bytes.
+pub fn decode(packet: [u8]) -> Option<Input> {
+    if packet.len() != INPUT_BYTES || packet[0] != 'B' || packet[1] != 'W'
+        || packet[2] != 1 || packet[3] != 1 || packet[8] == 128 || packet[9] == 128 {
+        return .None
+    }
+    let seq = std.bytes.load_u32_le(packet, 4)
+    if seq == 0 { return .None }
+    .Some(Input {
+        x: packet[8].to_i8().to_f64() / 127.0,
+        y: packet[9].to_i8().to_f64() / 127.0,
+        seq: seq,
+        buttons: std.bytes.load_u16_le(packet, 10).to_u32(),
+    })
+}
+
+/// One tape per session. The WebAssembly adapter reserves 48 KiB on the
+/// existing scratch page. Native callers have the same deterministic limit.
+pub const MAX_TAPE_BYTES: u64 = 49152
+
+@derive(Copy)
+@repr(C)
+pub struct TapeReport {
+    pub count: u32,
+    pub missed: u32,
+    pub presses: u32,
+    pub malformed_index: i32,
+    pub out_of_order_index: i32,
+}
+
+/// Inspect the maximal valid prefix. Both failure positions are zero-based.
+/// The first sequence is a baseline. Offline captures can have longer gaps
+/// than the forward limit used for accepting live controls.
+pub fn inspect_tape(tape: [u8]) -> Option<TapeReport> {
+    if tape.len() > MAX_TAPE_BYTES { return .None }
+    let report = TapeReport {
+        count: 0, missed: 0, presses: 0,
+        malformed_index: -1, out_of_order_index: -1,
+    }
+    let last: u32 = 0
+    let buttons: u32 = 0
+    let pos: u64 = 0
+    while pos < tape.len() {
+        let end = std.num.min(pos + INPUT_BYTES, tape.len())
+        let .Some(sample) = decode(tape[pos..end]) else {
+            report.malformed_index = report.count.to_i32()
+            break
+        }
+        if sample.seq <= last {
+            report.out_of_order_index = report.count.to_i32()
+            break
+        }
+        if last != 0 { report.missed += sample.seq - last - 1 }
+        let rising = (buttons ^ sample.buttons) & sample.buttons
+        report.presses += std.u32.popcount(rising)
+        report.count += 1
+        buttons = sample.buttons
+        last = sample.seq
+        pos = end
+    }
+    .Some(report)
+}
+
+/// A sequence is fresh only within the current session's forward window.
+pub fn ordered(last: u32, seq: u32) -> bool {
+    seq > last && seq - last <= 4096u32
+}
+
+/// Expire a held input after its keepalive deadline, inclusive of the last tick.
+pub fn active(age_ticks: u32, max_ticks: u32) -> bool {
+    age_ticks <= max_ticks
+}
+
+/// Count the ticks in [start, end) after clipping to the replay window.
+/// The caller applies its own simulation rule once for each returned tick.
+pub fn replay_ticks(start: u32, end: u32, confirmed: u32, target: u32, limit: u32) -> u32 {
+    let earliest = target - std.num.min(target, limit)
+    let first = std.num.max(std.num.max(start, confirmed), earliest)
+    let stop = std.num.min(end, target)
+    if first < stop { stop - first } else { 0 }
+}
+
+/// Smoothed mean absolute deviation from the expected snapshot interval.
+pub fn observe_jitter(previous_ms: f64, elapsed_ms: f64, snapshot_hz: f64) -> f64 {
+    if !std.f64.is_finite(previous_ms) || !std.f64.is_finite(elapsed_ms)
+        || !std.f64.is_finite(snapshot_hz) || previous_ms < 0.0 || elapsed_ms < 0.0
+        || snapshot_hz <= 0.0 { return 0.0 }
+    let sample = std.f64.abs(elapsed_ms - 1000.0 / snapshot_hz)
+    previous_ms + (sample - previous_ms) / 16.0
+}
+
+/// Delay by one normal interval plus twice the observed jitter. Never
+/// recommend less than a full interval on slow snapshot transports.
+pub fn buffer_ms(jitter_ms: f64, snapshot_hz: f64) -> f64 {
+    if !std.f64.is_finite(jitter_ms) || !std.f64.is_finite(snapshot_hz)
+        || jitter_ms < 0.0 || snapshot_hz <= 0.0 { return 0.0 }
+    let period = 1000.0 / snapshot_hz
+    std.num.min(period + 2.0 * jitter_ms, std.num.max(250.0, period))
+}
+
+// Thin adapters. Native Blood callers import the ordinary functions above.
+@export("bw_pack")
+pub fn pack(mut packet: [u8], seq: u32, x: f64, y: f64, buttons: u32) -> bool {
+    encode(mut packet, Input { seq: seq, x: x, y: y, buttons: buttons })
+}
+
+@export("bw_unpack")
+pub fn unpack(packet: [u8], mut output: Input) -> bool {
+    let .Some(input) = decode(packet) else { return false }
+    output = input
+    true
+}
+
+@export("bw_inspect_tape")
+pub fn export_inspect_tape(tape: [u8], mut output: TapeReport) -> bool {
+    let .Some(report) = inspect_tape(tape) else { return false }
+    output = report
+    true
+}
+
+@export("bw_active")
+pub fn export_active(age_ticks: u32, max_ticks: u32) -> bool {
+    active(age_ticks, max_ticks)
+}
+
+@export("bw_replay_ticks")
+pub fn export_replay_ticks(start: u32, end: u32, confirmed: u32, target: u32, limit: u32) -> u32 {
+    replay_ticks(start, end, confirmed, target, limit)
+}
+
+@export("bw_jitter")
+pub fn export_jitter(previous_ms: f64, elapsed_ms: f64, snapshot_hz: f64) -> f64 {
+    observe_jitter(previous_ms, elapsed_ms, snapshot_hz)
+}
+
+@export("bw_buffer_ms")
+pub fn export_buffer_ms(jitter_ms: f64, snapshot_hz: f64) -> f64 {
+    buffer_ms(jitter_ms, snapshot_hz)
+}
