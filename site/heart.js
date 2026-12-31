@@ -1,5 +1,6 @@
 // Four packet paths leave the aorta and follow the engraved cables.
 // The pressure wave, ECG and bursts share one clock. No network measurements.
+import {makeCore} from './range/core.js'
 const $=id=>document.getElementById(id)
 const anatomy=document.querySelector('.anatomy')
 const plate=$('pulse'),c=plate.getContext('2d')
@@ -125,31 +126,118 @@ export function renderHeart(phase,force=0,rate=72){
 }
 let phase=0,tap=-10000,fast=false,visible=true,prev=0,rate=72,rateText=0,raf
 function frame(now){
+  if(reduce.matches)return update()
   const since=Math.max(0,now-tap)
   rate=72+Math.round(Math.max(0,1-since/3200)*76)+(fast?20:0)
   if(rate!==rateText){$('bpm').textContent=rate+' BPM';rateText=rate}
   phase=(phase+Math.min(55,now-prev)*rate/60000)%1
-  if(!reduce.matches)renderHeart(phase,Math.max(0,1-since/650),rate)
+  renderHeart(phase,Math.max(0,1-since/650),rate)
   prev=now
   raf=visible && !reduce.matches ? requestAnimationFrame(frame) : null
+}
+const ticker=document.querySelector('.ticker')
+const packet=document.querySelector('.packet')
+const hint=$('tutorial').textContent
+let restore,seq=0,original
+const engine=fetch(new URL('./range/wirecore.wasm',import.meta.url))
+  .then(r=>r.arrayBuffer()).then(makeCore).catch(()=>null)
+function reset(){
+  clearTimeout(restore)
+  restore=setTimeout(()=>{
+    ticker.style.visibility=''
+    packet.hidden=true
+    delete $('tutorial').dataset.ready
+    $('tutorial').textContent=hint
+  },8500)
+}
+async function input(x,y,buttons){
+  trigger()
+  const core=await engine
+  if(!core){$('tutorial').textContent='Could not load the Blood core';return}
+  seq=seq===0xffffffff?1:seq+1
+  const packed=core.pack(seq,x,y,buttons)
+  const decoded=core.unpack(packed)
+  original=decoded
+  const axis=n=>n.toFixed(2)
+  $('tutorial').dataset.ready='yes'
+  $('tutorial').textContent='#'+decoded.seq+' · X '+axis(decoded.x)+' Y '+axis(decoded.y)+' · Inspect ↗'
+  $('bits').replaceChildren(...Array.from(packed,(value,i)=>{
+    const byte=document.createElement('span')
+    byte.textContent=value.toString(16).padStart(2,'0').toUpperCase()
+    byte.title=i<4?'BloodWire v1 input':i<8?'Sequence':i===8?'Horizontal axis':i===9?'Vertical axis':'Buttons'
+    if(!reduce.matches)byte.animate([{opacity:.1,transform:'translateY(65%)'},{opacity:1,transform:'none'}],
+      {duration:200,delay:i*14,fill:'backwards'})
+    return byte
+  }))
+  ticker.style.visibility='hidden'
+  packet.hidden=false
+  reset()
+}
+packet.addEventListener('pointerenter',()=>clearTimeout(restore))
+packet.addEventListener('pointerleave',reset)
+packet.addEventListener('focus',()=>clearTimeout(restore))
+packet.addEventListener('blur',reset)
+const lab=$('inputLab')
+packet.onclick=async()=>{
+  const core=await engine
+  if(!original || !core)return
+  clearTimeout(restore)
+  const {seq,x,y,buttons}=original
+  $('moveX').value=Math.round(x*127)
+  $('moveY').value=Math.round(y*127)
+  $('keyBit').checked=!!(buttons&1)
+  $('truncate').checked=false
+  const check=()=>{
+    const a=Number($('moveX').value)/127,b=Number($('moveY').value)/127
+    const bytes=core.pack(seq,a,b,Number($('keyBit').checked))
+    const input=$('truncate').checked?bytes.slice(0,11):bytes
+    const result=core.unpack(input)
+    const hex=(i,n)=>Array.from(input.slice(i,i+n),v=>v.toString(16).toUpperCase().padStart(2,'0')).join(' ')
+    $('headerBytes').textContent=hex(0,4)
+    $('seqBytes').textContent=hex(4,4)
+    $('axesBytes').textContent=hex(8,2)
+    $('keyBytes').textContent=hex(10,2)+(input.length<12?' ×':'')
+    $('outX').value=a.toFixed(2)
+    $('outY').value=b.toFixed(2)
+    $('decoded').classList.toggle('bad',!result)
+    $('decoded').textContent=result?'Decoded #'+result.seq+' · '+input.length+' bytes · Buttons '+result.buttons:
+      'Rejected · Received '+input.length+' of 12 bytes'
+  }
+  lab.oninput=check
+  check()
+  lab.showModal()
+}
+lab.onclose=reset
+$('tutorial').onclick=()=>{
+  if($('tutorial').dataset.ready)packet.click()
+  else input(0,0,1)
 }
 function trigger(){
   tap=performance.now()
   phase=.01
-  if(reduce.matches){
-    renderHeart(.45,0,72)
-    $('tutorial').textContent=online.filter(Boolean).length+' active links · Pulse sent'
-  }
+  if(reduce.matches)renderHeart(.45,0,72)
 }
-$('beat').onclick=trigger
-$('beat').onpointerenter=()=>{fast=true}
+$('beat').onclick=e=>{
+  const rect=e.currentTarget.getBoundingClientRect()
+  const axis=n=>Math.max(-1,Math.min(1,n*2-1))
+  const x=e.detail?axis((e.clientX-rect.x)/rect.width):0
+  const y=e.detail?axis((e.clientY-rect.y)/rect.height):0
+  input(x,y,1)
+}
+$('beat').onkeydown=e=>{
+  const aim={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]}[e.key]
+  if(aim){e.preventDefault();if(!e.repeat)input(...aim,0)}
+}
+$('beat').onpointerenter=e=>{fast=e.pointerType!=='touch'}
 $('beat').onpointerleave=()=>{fast=false}
 for(const [i,b] of ports.entries()){
   b.onclick=()=>{
     online[i]=!online[i];b.setAttribute('aria-pressed',String(online[i]))
     $('peers').textContent='0'+online.filter(Boolean).length+' / 04 LINKS'
-    $('tutorial').textContent=b.textContent.slice(3)+(online[i]?' connected':' offline')+' · Click to toggle'
+    delete $('tutorial').dataset.ready
+    $('tutorial').textContent=b.textContent.slice(3)+(online[i]?' connected':' offline')+' · Tap to pack'
     trigger()
+    reset()
   }
 }
 function update(){

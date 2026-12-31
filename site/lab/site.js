@@ -53,6 +53,7 @@ async function tape(){
     draw(frame)
     if(last===f.tick)return
     last=f.tick
+    canvas.closest('.player').classList.toggle('offline',f.players.some(p=>!p.connected))
     $('readout').textContent='TICK '+String(f.tick).padStart(4,'0')
     range.value=f.tick
     for(const btn of ticks)btn.setAttribute('aria-pressed',String(+btn.dataset.tick===f.tick))
@@ -78,12 +79,20 @@ async function tape(){
     cancelAnimationFrame(raf)
     if(active)raf=requestAnimationFrame(step)
   }
-  function seek(n){play(false); tick=n; paint()}
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let automatic=true,onScreen=false
+  function sync(){
+    if(!onScreen||document.hidden)play(false)
+    else if(automatic)play(!reduced.matches)
+  }
+  function seek(n){automatic=false;play(false); tick=n; paint()}
   for(const btn of ticks)btn.onclick=()=>seek(+btn.dataset.tick)
   range.oninput=()=>seek(+range.value)
-  $('play').onclick=()=>play(!playing)
+  $('play').onclick=()=>{automatic=false;play(!playing)}
   window.addEventListener('resize',paint)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)play(false)})
+  new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;sync()}).observe(canvas)
+  reduced.addEventListener('change',sync)
+  document.addEventListener('visibilitychange',sync)
   paint()
 }
 tape().catch(()=>{$('readout').textContent='Please reload'})

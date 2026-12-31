@@ -3,7 +3,7 @@
 @font-face{font-family:OpenMono;src:url(fonts/openmono-brand-700.woff2);font-weight:700;font-display:swap}
 @font-face{font-family:OpenMono;src:url(fonts/openmono-brand-400i.woff2);font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:Poster;src:url(fonts/anton.woff2);font-display:swap}
-:root{color-scheme:dark;--ink:#080808;--paper:#f5ede2;--warm:#cfc8be;--line:#332f2e;--red:#ff3840;--print:#e62635;--muted:#a49f97;font:16px/1.55 OpenMono,monospace;background:var(--ink);color:var(--paper);scroll-behavior:smooth}
+:root{color-scheme:dark;--ink:#080808;--paper:#f5ede2;--warm:#cfc8be;--line:#332f2e;--red:#ff453a;--print:#e62635;--muted:#a49f97;font:16px/1.55 OpenMono,monospace;background:var(--ink);color:var(--paper);scroll-behavior:smooth}
 *{box-sizing:border-box}
 body,h1,h2,h3,ul,p,pre{margin:0}
 ::selection{color:#000;background:#ff5d5d}
@@ -16,23 +16,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .wrap{width:min(1192px,88vw);margin:auto}
 header,footer,nav,.word,.ports,.actions,.run,.transport,.bar,.command,.eyebrow,.ports a,.code{display:flex;align-items:center;justify-content:space-between}
 header{padding:24px 0 22px;border-bottom:1px solid var(--line)}
-.word{gap:6px;font:400 31px/1 Poster,sans-serif;letter-spacing:-.02em;color:var(--red);text-transform:uppercase}
+.word{gap:6px;font:400 31px/1 Poster,sans-serif;letter-spacing:-.02em;color:var(--paper);text-transform:uppercase}
 .word img{width:34px;height:34px}
 nav{gap:clamp(15px,3vw,45px);font:500 14px OpenMono,monospace}
 .source{border:1px solid #615c58;padding:8px 14px}
 .source:hover,.btn:hover{border-color:currentColor}
-.hero{display:grid;grid-template-columns:55fr 45fr;position:relative;align-items:center;min-height:min(47vw,650px);padding:clamp(47px,5.4vw,82px) 0}
+.hero{display:grid;grid-template-columns:42fr 52fr;gap:6%;position:relative;align-items:center;min-height:min(47vw,650px);padding:clamp(47px,5.4vw,82px) 0}
 .pitch{z-index:1}
-.art{height:100%;position:relative;pointer-events:none}
-.art img{position:absolute;inset:50% auto auto 51%;transform:translate(-50%,-50%);width:109%;height:auto;mix-blend-mode:screen}
 .eyebrow,.aux,.bar,.ports>span,.code>span{font-size:13px;font-weight:500;color:var(--muted)}
 .eyebrow{justify-content:flex-start;letter-spacing:.07em;gap:13px}
 .eyebrow span{display:inline-block;background:var(--print);color:#090909;transform:rotate(-2deg);font-weight:700;letter-spacing:0;padding:2px 7px;line-height:1.1}
 h1,h2{font-family:Poster,Impact,sans-serif;font-weight:400;letter-spacing:-.022em;text-transform:uppercase;line-height:1.06}
-h1{font-size:min(6.1vw,83px);margin:26px 0 25px}
+h1{font-size:min(6vw,83px);margin:26px 0 25px}
 em{font-style:normal;color:var(--red)}
 p{max-width:59ch;color:var(--warm)}
-.pitch p{font-size:clamp(16px,1.33vw,19px);line-height:1.52;max-width:47ch}
+.pitch p:not(.small){font-size:clamp(16px,1.25vw,18px);line-height:1.52;max-width:47ch}
 .actions{justify-content:flex-start;gap:14px;margin:31px 0 15px}
 .btn{display:inline-flex;justify-content:center;align-items:center;gap:23px;font-weight:700;font-size:15px;line-height:1;height:52px;padding:0 21px;border:1px solid #57514d}
 .btn b{font:500 21px OpenMono,monospace}
@@ -46,8 +44,6 @@ p{max-width:59ch;color:var(--warm)}
 .chapter{padding:clamp(60px,7vw,100px) 0;border-bottom:1px solid var(--line)}
 .split{display:grid;grid-template-columns:41fr 53fr;gap:7%;align-items:center}
 .split>*{min-width:0}
-.reverse{grid-template-columns:53fr 41fr}
-.reverse>div:first-child{order:2}
 h2{font-size:clamp(49px,5.45vw,77px);margin:24px 0}
 .small,.under,.ticks{font-size:14px}
 .small{color:var(--muted);margin:18px 0}
@@ -71,7 +67,7 @@ h2{font-size:clamp(49px,5.45vw,77px);margin:24px 0}
 .error h3{color:#ff5144}
 .pass h3{color:#b5e4b0}
 .result pre{font-size:15px;line-height:1.6;margin-top:14px;color:var(--warm);white-space:pre-wrap;overflow-wrap:anywhere}
-.ticks{display:grid;grid-template-columns:1fr 1fr}
+.ticks{display:grid;margin-top:20px;grid-template-columns:1fr 1fr}
 .ticks button{border-block-start:1px solid var(--line);padding:12px 4px;text-align:left;color:var(--red)}
 .ticks button span{color:var(--paper);margin-left:.35em}
 .ticks button:hover span,.ticks button[aria-pressed=true] span{color:var(--red)}
@@ -96,10 +92,9 @@ footer .word{font-size:23px}
 footer .word img{width:25px}
 @media(max-width:990px){
  .wrap{width:90vw}
- .hero{grid-template-columns:56fr 44fr}
+ .hero{grid-template-columns:47fr 49fr;gap:4%}
  .btn{font-size:14px;padding:0 14px;gap:14px}
  .pitch p{max-width:40ch}
- .art img{width:112%}
  .ports a{font-size:15px}
  .split{gap:4%}
  .result pre{font-size:14px}
@@ -114,15 +109,12 @@ footer .word img{width:25px}
  .word img{width:26px;height:26px}
  nav{gap:17px;font-size:13px}
  nav a:nth-child(2){display:none}
- .hero{grid-template-columns:1fr;overflow:visible;padding-top:40px}
+ .hero{grid-template-columns:100%;gap:30px;overflow:visible;padding-top:40px}
  h1{font-size:min(11.65vw,82px);margin:22px 0}
  .hero .pitch p{max-width:50ch}
- .art{height:auto;margin:28px auto -18px;width:min(82vw,420px)}
- .art img{position:static;transform:none;width:100%;display:block}
  .ports{display:grid;grid-template-columns:1fr 1fr;gap:18px 8px}
  .ports>span{display:none}
  .split,.steps{grid-template-columns:1fr;gap:28px}
- .reverse>div:first-child{order:0}
  .chapter{padding-block:52px}
  .steps{margin:30px 0}
  .eyebrow,.aux,.bar,.code>span{font-size:12px}
@@ -160,3 +152,10 @@ footer .word img{width:25px}
 #playtest .bar a{white-space:nowrap;margin-left:10px}
 @media(max-width:990px){.compare{margin-inline:16px}#reset,#hex{margin-inline:16px}.bar{padding-inline:16px}}
 @media(max-width:490px){#reset,#hex,.compare{margin-inline:12px}#hex{font-size:3.32vw}#states{font-size:11px}#playcmd{font-size:11px}#packets button{font-size:12px}.bar{padding-inline:12px}}
+.hero .console{min-width:0;box-shadow:0 14px 120px #fa2f1b12}
+.hero .console.offline{border-color:var(--red)}
+.hero .console.offline #readout{color:var(--red)}
+.ports a{white-space:nowrap}
+.ports a:hover b{background:var(--red);color:var(--ink)}
+@media(max-width:490px){.player .bar,.player .transport{font-size:11px;padding-inline:10px;gap:6px}.ticks button{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.hero .console{transition:border-color .23s}.hero .console,.pitch h1{animation:load .55s ease-out both}@keyframes load{from{transform:translateY(12px);opacity:.12}}}

@@ -45,10 +45,36 @@ try {
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.click('#beat')
   await page.waitForFunction(()=>parseInt(document.querySelector('#bpm').textContent)>100)
+  await page.waitForSelector('#bits span')
+  assert.equal(await page.locator('#bits span').count(),12)
+  assert.equal((await page.locator('#bits span').allTextContents()).join('').slice(0,16),'4257010101000000')
   const recoil=await page.locator('.anatomy').evaluate(el=>el.style.transform)
   await page.waitForFunction(prev=>document.querySelector('.anatomy').style.transform!==prev,recoil)
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.waitForFunction(()=>document.querySelector('.anatomy').style.transform==='')
+  await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches && getComputedStyle(document.querySelector('.anatomy')).transform==='none')
+  await page.locator('#beat').press('ArrowRight')
+  await page.waitForFunction(()=>document.querySelector('#tutorial').textContent.includes('#2'))
+  assert.equal((await page.locator('#bits span').allTextContents()).join(''),'42570101020000007F000000')
+  await page.screenshot({path:resolve(folder,'packet.png')})
+  await page.click('.packet')
+  assert.match(await page.innerText('#decoded'),/Decoded #2/)
+  await page.locator('#moveX').press('Home')
+  assert.equal(await page.innerText('#axesBytes'),'81 00')
+  await page.check('#keyBit')
+  assert.equal(await page.innerText('#keyBytes'),'01 00')
+  await page.check('#truncate')
+  assert.match(await page.innerText('#decoded'),/Rejected.*11 of 12/)
+  await page.uncheck('#truncate')
+  assert.match(await page.innerText('#decoded'),/Decoded #2/)
+  for(const width of [390,320,1400]){
+    await page.setViewportSize({width,height:800})
+    assert.ok(await page.locator('#inputLab').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+    if(width!==390)await page.screenshot({path:resolve(folder,'bytes'+width+'.png')})
+  }
+  await page.keyboard.press('Escape')
+  await page.click('#tutorial')
+  assert.equal(await page.locator('#inputLab').isVisible(),true)
+  await page.keyboard.press('Escape')
   await page.click('#watch')
   await page.waitForFunction(()=>document.querySelector('video').currentTime>.1)
   await page.keyboard.press('Escape')
@@ -72,6 +98,9 @@ try {
   await page.evaluate(()=>document.fonts.ready)
   await page.waitForSelector('#score li')
   await page.waitForFunction(()=>document.querySelector('#inspect').textContent==='All packets valid')
+  // The packet inspector, coin report and replay make independent requests.
+  await page.waitForFunction(()=>document.querySelector('#report').textContent.includes('tick 7') &&
+    document.querySelector('#outcome').textContent.includes('FAIL'))
   assert.match(await page.innerText('#outcome'),/FAIL.*tick 9/)
   assert.match(await page.innerText('#report'),/tick 7/)
   assert.match(await page.innerText('#detail'),/players\[1\]\.score/)
@@ -81,6 +110,11 @@ try {
     assert.deepEqual(bad,[],String(width)+'px overflow '+JSON.stringify(bad))
     if([1440,390].includes(width))await page.screenshot({path:resolve(folder,'site'+width+'.png')})
   }
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.waitForFunction(()=>document.querySelector('#play').textContent==='Pause' &&
+    document.querySelector('#readout').textContent!=='TICK 0051')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.waitForFunction(()=>document.querySelector('#play').textContent==='Play')
   await page.click('[data-run=fixed]')
   assert.match(await page.innerText('#outcome'),/PASS/)
   await page.click('[data-points="1"]')
@@ -105,8 +139,9 @@ try {
     .wrap{width:1100px} header{border:0;position:absolute;left:50px;top:28px;z-index:2}
     .word{font-size:50px;gap:9px}.word img{width:54px;height:54px}
     .hero{height:630px;grid-template-columns:56fr 44fr;padding:0}
-    .art img{width:115%}.pitch{padding-top:105px}
-    h1{font-size:82px;margin:0 0 36px}.pitch p{font-size:21px;max-width:44ch}
+    .pitch{padding-top:70px}.ticks,.pitch .small{display:none}
+    .hero{grid-template-columns:48fr 52fr;gap:2%}
+    h1{font-size:84px;margin:0 0 30px}.pitch p{font-size:21px;max-width:44ch}
     .eyebrow,nav,.actions,.aux{display:none}
     `})
     await page.evaluate(()=>document.fonts.ready)
@@ -123,7 +158,7 @@ try {
   await page.keyboard.press('End')
   await peer.waitForFunction(()=>document.querySelector('#peers').textContent.includes('x 10.0'))
   assert.deepEqual(errors,[])
-  console.log('PASS · 7 layouts, heart, trailer, range, coin loss, replay, match, Wasm inspector, two real browser clients exchanging poses')
+  console.log('PASS · 7 layouts, heart, 12-byte input, trailer, range, coin loss, replay, match, Wasm inspector, two real browser clients exchanging poses')
 }finally{
   await browser?.close()
   await relay?.close()

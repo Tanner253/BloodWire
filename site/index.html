@@ -32,17 +32,23 @@
   <div class="scope" aria-label="Interactive network diagram">
    <div class="anatomy"><img src="lab/art/heart.png" alt="A red anatomical heart wired to four ethernet plugs" fetchpriority="high" id="engraving">
    <canvas id="pulse" width="960" height="960" aria-hidden="true"></canvas></div>
-   <button id="beat" aria-label="Pulse the heart"></button>
+   <button id="beat" aria-label="Click to encode your input as a 12-byte packet, or use the arrow keys"></button>
    <button class="port unity" aria-pressed="true" data-index="0">01 UNITY</button>
    <button class="port godot" aria-pressed="true" data-index="1">02 GODOT</button>
    <button class="port web" aria-pressed="true" data-index="2">03 WEB</button>
    <button class="port native" aria-pressed="true" data-index="3">04 BLOOD</button>
   </div>
   <div class="bio"><span id="peers">04 / 04 LINKS</span><canvas id="ecg" width="480" height="62" aria-hidden="true"></canvas><span id="bpm">72 BPM</span></div>
-  <div class="touch" id="tutorial">Click the heart or toggle a link</div>
+  <button class="touch" id="tutorial" aria-live="polite">Tap the heart to pack an input</button>
  </div>
 </section>
-<div class="ribbon"><div></div></div>
+<div class="ribbon">
+ <div class="ticker" aria-hidden="true"></div>
+ <button class="packet" aria-haspopup="dialog" aria-label="Inspect the twelve bytes of your input" hidden>
+  <strong>LOCAL INPUT <span> / BLOOD WASM</span></strong>
+  <code id="bits"></code><b>12 B <span> / Inspect ↗</span></b>
+ </button>
+</div>
 <section class="wrap chapter rangeSection" id="range">
  <div class="intro">
   <div class="slug"><span>01</span> LAG COMPENSATION</div>
@@ -70,7 +76,7 @@
   <div><h2>Drop a player.<br><em>Keep the loot.</em></h2>
    <p>Two windows can show a game working. A repeatable test can tell you which release broke it.</p>
    <p>We cut a real socket in 48 local matches. Each time, every client had to confirm the player came back with their point and could send new input.</p>
-   <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/SWEEP.md">Write your own test ↗</a>
+   <a class="link" href="lab/#playtest">See what a failed test caught →</a>
   </div>
   <div class="bench">
    <div class="rail"><span>SPARK RUSH / 48 RUNS</span><a href="sweep.json" download>Raw data ↓</a></div>
@@ -111,11 +117,27 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
 npx bloodwire range</pre></div></div>
  <details><summary>Can I use just hit registration?</summary><p>Yes. Import <code>bloodwire/rewind</code> on an existing JavaScript server. Pass the compiled Blood core and supply your own history of spheres or circles. You keep your transport, gameplay and renderer.</p></details>
  <details><summary>What can I ship with this version?</summary><p>0.4 is a public alpha for small games and invited playtests. The room host is a single Node process. Reconnects need a live seat and its resume credential. Restarts end matches. Bring your own identity service, persistence and production load tests.</p></details>
- <details><summary>Can I test reconnects in CI?</summary><p>Run <code>node cli.mjs sweep template</code> in the DevKit. Change the example’s playtest to earn an item in your game, break the connection and verify what every client sees. <a class="link" href="lab/#playtest">See a failing test →</a></p></details>
+ <details><summary>Can I test reconnects in CI?</summary><p>Run <code>node cli.mjs sweep template</code> in the DevKit. With npm, use <code>npx bloodwire init arena</code> and <code>npx bloodwire sweep arena</code>. Change the example’s playtest to earn an item in your game, break the connection and verify what every client sees. <a class="link" href="lab/#playtest">See a failing test →</a></p></details>
  <details><summary>What runs in Blood?</summary><p>Input packing, movement timing and ray intersections run in the shared Blood core. Node handles rooms, networking and game rules. The native Blood pilot uses plaintext local WebSockets. Unity, Godot and web clients can also connect over WSS.</p></details>
 </section>
 </main>
 <footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.4.0">Release notes ↗</a></footer>
+<dialog id="inputLab" aria-labelledby="labTitle">
+ <div class="rail"><span>BLOOD / WASM</span><form method="dialog"><button>Close ✕</button></form></div>
+ <h2 id="labTitle">Your <em>12 bytes.</em></h2>
+ <p>Move an axis or drop the last byte. The SDK checks your packet here in the browser.</p>
+ <div class="fields">
+  <div>Header<code id="headerBytes"></code></div>
+  <div>Sequence<code id="seqBytes"></code></div>
+  <div>Axes<code id="axesBytes"></code></div>
+  <div>Buttons<code id="keyBytes"></code></div>
+ </div>
+ <label>Move X <input id="moveX" type="range" min="-127" max="127"><output for="moveX" id="outX"></output></label>
+ <label>Move Y <input id="moveY" type="range" min="-127" max="127"><output for="moveY" id="outY"></output></label>
+ <div class="experiments"><label><input type="checkbox" id="keyBit"> Button 1</label><label><input type="checkbox" id="truncate"> Drop last byte</label></div>
+ <div id="decoded" role="status"></div>
+ <a href="lab/#packets" class="link">Test a stream of packets ↗</a>
+</dialog>
 <dialog id="cinema" aria-label="BloodWire trailer">
 <div class="rail"><span>BLOODWIRE / 00:40</span><button id="close">Close ✕</button></div>
 <video controls playsinline preload="none" poster="poster.png" aria-label="A shot is checked with and without rewind. The trailer then shows how to run the range and network tests." src="trailer.mp4"></video>

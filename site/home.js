@@ -23,9 +23,8 @@ const show=new IntersectionObserver(items=>{
   }
 },{threshold:.06})
 for(const el of document.querySelectorAll('.chapter'))show.observe(el)
-const rail=document.querySelector('.ribbon div')
+const rail=document.querySelector('.ticker')
 rail.textContent=('   ✦   UNITY   /   GODOT   /   WEB   /   NATIVE BLOOD   /   12-BYTE INPUTS   /   60 HZ   /   MIT LICENSE   ').repeat(6)
-rail.parentElement.setAttribute('aria-hidden','true')
 async function matrix(){
   const data=await (await fetch('sweep.json')).json()
   const matrix=$('matrix')

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BloodWire — Multiplayer you can playtest solo</title>
+<title>BloodWire — Replay lab</title>
 <meta name="description" content="A multiplayer SDK for indie games. Sync 3D characters and test live disconnects on one laptop. Play across engines and turn a recorded match into a regression test.">
 <link rel="canonical" href="https://www.bloodwire.dev/lab/">
-<meta property="og:title" content="BloodWire — Multiplayer you can playtest solo">
+<meta property="og:title" content="BloodWire — Replay lab">
 <meta property="og:description" content="Cut a real socket. Rejoin the same room. Check what survived. An open source multiplayer SDK for game developers.">
 <meta property="og:image" content="https://www.bloodwire.dev/lab/art/social.png">
 <meta property="og:image:width" content="1200">
@@ -19,29 +19,34 @@
 </head>
 <body>
 <header class="wrap">
-<a class="word" href="../"><img src="art/mark.svg" width="32" height="32" alt="">bloodwire</a>
-<nav aria-label="Main"><a href="#playtest">Playtest</a><a href="../">Firing range</a><a href="https://github.com/Tanner253/BloodWire/blob/main/INTEGRATION.md">Docs ↗</a><a class="source" href="https://github.com/Tanner253/BloodWire">GitHub ↗</a></nav>
+<a class="word" href="../"><img src="../mark.svg" width="32" height="32" alt="">bloodwire</a>
+<nav aria-label="Main"><a href="#replay">Replay</a><a href="../#range">Firing range</a><a href="https://github.com/Tanner253/BloodWire/blob/main/INTEGRATION.md">Docs ↗</a><a class="source" href="https://github.com/Tanner253/BloodWire">GitHub ↗</a></nav>
 </header>
 <main id="top">
-<section class="hero wrap" aria-labelledby="headline">
+<section id="match" class="hero wrap">
  <div class="pitch">
-  <div class="eyebrow"><span>v0.4.0</span> MULTIPLAYER SDK &nbsp;/&nbsp; PUBLIC ALPHA</div>
-  <h1 id="headline">Multiplayer<br>you can <em>test solo.</em></h1>
-  <p>Build a multiplayer game on one laptop. Connect two players, drop one mid-match and check that their loot survives the reconnect.</p>
-  <div class="actions"><a class="btn red" href="https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/BloodWire-DevKit.zip">Download kit <b>↓</b></a><a class="btn" href="#playtest">See the test <b>↘</b></a></div>
-  <div class="aux">Node 22.14+ &nbsp;·&nbsp; MIT licensed &nbsp;·&nbsp; Self-hosted</div>
- </div>
- <div class="art"><img width="1254" height="1254" fetchpriority="high" src="art/heart.png" alt="An engraved red heart whose arteries split into four network cables"></div>
+    <div class="eyebrow"><span>01</span> REPLAY LAB &nbsp; / &nbsp; RECORDED MATCH</div>
+    <h1>Four clients.<br>One <em>match.</em></h1>
+    <p>We dropped Unity mid-match. The web player scored. Would Unity get its seat and three points back?</p>
+    <p class="small">Select a tick below to inspect the recording. We ran the Unity client under Mono on the same machine as the other three clients.</p>
+    <div class="ticks"><button data-tick="231">231 <span>Unity offline</span></button><button data-tick="243">243 <span>Web scores</span></button><button data-tick="249">249 <span>P2 returns</span></button><button data-tick="312">312 <span>Godot scores</span></button></div>
+  </div>
+  <div class="console player">
+    <div class="bar"><span>SPARK RUSH &nbsp; / &nbsp; 60 Hz</span><span id="readout">TICK 0051</span></div>
+    <canvas width="960" height="480" aria-label="Recorded positions of four players"></canvas>
+    <div class="transport"><button id="play" type="button" aria-label="Play or pause match">Play</button><input type="range" id="tick" min="51" max="375" value="51" step="3" aria-label="Match tick"><a href="engine/match.json" download>JSON ↓</a></div>
+    <ul id="score"></ul>
+  </div>
 </section>
-<div class="ports wrap">
- <span>CLIENTS <i>04</i></span>
- <a href="https://github.com/Tanner253/BloodWire/blob/main/examples/web.ts"><b>&lt;/&gt;</b> Web JS / TS</a>
- <a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/godot"><b>Gd</b> Godot 4</a>
- <a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/unity"><b>C#</b> Unity</a>
- <a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/blood"><b>Bl</b> Native Blood</a>
-</div>
+<nav aria-label="Lab experiments" class="ports wrap">
+ <span>EXPLORE</span>
+ <a href="#playtest"><b>02</b> Lost loot</a>
+ <a href="#replay"><b>03</b> Replay diff</a>
+ <a href="#packets"><b>04</b> Packet loss</a>
+ <a href="#start"><b>05</b> Run locally</a>
+</nav>
 <section id="playtest" class="chapter wrap">
- <div class="eyebrow"><span>01</span> DISCONNECT TEST</div>
+ <div class="eyebrow"><span>02</span> DISCONNECT TEST</div>
  <div class="split">
   <div>
    <h2>Who took<br>my <em>loot?</em></h2>
@@ -59,7 +64,7 @@
  </div>
 </section>
 <section id="replay" class="chapter wrap">
- <div class="eyebrow"><span>02</span> REPLAY LAB</div>
+ <div class="eyebrow"><span>03</span> REPLAY LAB</div>
  <div class="split">
   <div>
    <h2>Find the tick<br>that <em>changed.</em></h2>
@@ -72,23 +77,6 @@
    <div class="code"><span>game.mjs</span><code>player.score += <strong id="amount">2</strong></code></div>
    <div class="run"><div class="toggle" role="group" aria-label="Points per spark"><button type="button" data-points="1" aria-pressed="false">1 pt</button><button type="button" data-points="2" aria-pressed="true">2 pts</button></div><button class="btn red" id="check" disabled>Run replay <b>▶</b></button></div>
    <div class="result" role="status"><h3 id="report">Loading capture…</h3><pre id="detail"></pre></div>
-  </div>
- </div>
-</section>
-<section id="match" class="chapter wrap">
- <div class="eyebrow"><span>03</span> MATCH TAPE &nbsp; / &nbsp; LOCAL TEST</div>
- <div class="split reverse">
-  <div>
-    <h2>Four clients.<br>One <em>match.</em></h2>
-    <p>We cut Unity’s connection during a real four-client test. The browser scored while Unity was away. Unity returned to the same seat with all three points.</p>
-    <p class="small">All four clients sent 12-byte movement inputs in this automated local match. Unity used its Mono runtime. Click a tick to inspect the recorded state.</p>
-    <div class="ticks"><button data-tick="231">231 <span>Unity offline</span></button><button data-tick="243">243 <span>Web scores</span></button><button data-tick="249">249 <span>P2 returns</span></button><button data-tick="312">312 <span>Godot scores</span></button></div>
-  </div>
-  <div class="console player">
-    <div class="bar"><span>spark rush &nbsp; / &nbsp; 60 Hz</span><span id="readout">TICK 0051</span></div>
-    <canvas width="960" height="480" aria-label="Recorded positions of four players"></canvas>
-    <div class="transport"><button id="play" type="button" aria-label="Play or pause match">Play</button><input type="range" id="tick" min="51" max="375" value="51" step="3" aria-label="Match tick"><a href="engine/match.json" download>JSON ↓</a></div>
-    <ul id="score"></ul>
   </div>
  </div>
 </section>
@@ -124,6 +112,6 @@
  <details><summary>What does a replay prove?</summary><p>The checker runs a recorded sequence of accepted inputs and actions through deterministic game code. It compares state and emitted events at each step. It does not reproduce a network outage, rendering or client physics. Review captures for sensitive gameplay data before sharing them.</p></details>
 </section>
 </main>
-<footer class="wrap"><a class="word" href="../"><img width="26" height="26" src="art/mark.svg" alt="">bloodwire</a><span>Independent project built with <a class="under" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.4.0">Release notes ↗</a></footer>
+<footer class="wrap"><a class="word" href="../"><img width="26" height="26" src="../mark.svg" alt="">bloodwire</a><span>Independent project built with <a class="under" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.4.0">Release notes ↗</a></footer>
 <script type="module" src="site.js"></script>
 </body></html>

@@ -41,7 +41,7 @@ em{color:var(--red);font-style:normal}
 .scope:before{content:'';position:absolute;inset:3%;background:radial-gradient(ellipse,#be170c38 5%,#be170c13 46%,transparent 70%);z-index:-1}
 .anatomy{position:absolute;inset:0;pointer-events:none;transform-origin:48% 44%}
 #engraving,#pulse{position:absolute;width:100%;height:100%;mix-blend-mode:screen;user-select:none;pointer-events:none}
-#beat{position:absolute;inset:15% 24% 14% 19%;border-radius:46%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#beat{position:absolute;touch-action:manipulation;inset:15% 24% 14% 19%;border-radius:46%;cursor:crosshair;-webkit-tap-highlight-color:transparent}
 .port{font-size:12px;font-weight:700;letter-spacing:.06em;position:absolute;color:#eedfd1;padding:5px 7px;background:#090807ed;border:1px solid #6e3532;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .port:before,.rail i{display:inline-block;content:'';background:var(--red);width:6px;height:6px;box-shadow:0 0 9px #ff3d24}
 .port:hover{color:var(--paper);border-color:var(--red);transform:translateY(-2px)}
@@ -51,10 +51,20 @@ em{color:var(--red);font-style:normal}
 .bio{width:55%;position:absolute;bottom:7%;right:2%;font-size:12px;letter-spacing:.02em;gap:12px;white-space:nowrap}
 #ecg{width:52%;min-width:0}
 #bpm{color:#ff5c4d}
-.touch{text-align:right;color:var(--muted);font-size:12px;position:absolute;bottom:3%;right:2%}
-.ribbon{background:var(--red);color:#0a0807;padding:11px 0;overflow:hidden}
-.ribbon div{font-size:14px;letter-spacing:.07em;font-weight:700;white-space:pre;width:max-content;animation:run 52s linear infinite}
-.ribbon:hover div{animation-play-state:paused}
+.touch{padding:3px 0;text-align:right;color:var(--muted);font-size:12px;position:absolute;bottom:3%;right:2%}
+.packet:not([hidden]){position:absolute;width:100%;height:100%;inset:0;display:flex;align-items:center;justify-content:space-evenly;gap:8px;font-size:clamp(10px,1vw,15px);padding:0 2vw}
+.packet:hover,.packet:focus{background:var(--paper);color:#0a0807}
+#bits{display:flex;gap:clamp(2px,.45vw,10px);font-size:clamp(10px,1.25vw,20px);font-weight:700}
+#bits span:nth-child(5),#bits span:nth-child(9),#bits span:nth-child(11){margin-left:.9vw}
+#bits span:nth-child(9),#bits span:nth-child(10){background:#140808;color:var(--paper);padding-inline:.3vw}
+@media(max-width:760px){.packet strong span,.packet b span{display:none}}
+@media(max-width:370px){.packet strong{display:none}.packet b{white-space:nowrap}}
+.touch[data-ready]{color:#ff8574;text-decoration:underline;text-underline-offset:3px}
+.touch[data-ready]:hover{color:var(--paper)}
+#inputLab .rail button{white-space:nowrap}
+.ribbon{position:relative;background:var(--red);color:#0a0807;padding:11px 0;overflow:hidden}
+.ribbon .ticker{font-size:14px;letter-spacing:.07em;font-weight:700;white-space:pre;width:max-content;animation:run 52s linear infinite}
+.ribbon:hover .ticker{animation-play-state:paused}
 @keyframes run{to{transform:translateX(-50%)}}
 h2{font-size:min(6.3vw,93px);margin:29px 0}
 .chapter{border-bottom:1px solid var(--line);padding:clamp(72px,8vw,125px) 0;scroll-margin-top:0}
@@ -96,6 +106,21 @@ details p{padding-top:20px;max-width:85ch!important}
 footer{padding:30px 0 55px;gap:24px;color:var(--muted);font-size:13px;flex-wrap:wrap}
 footer .brand{font-size:24px}footer .brand img{width:31px}
 dialog{width:min(92vw,1200px);padding:16px;background:#0e0b0a;border:1px solid #744239}
+#inputLab{width:min(92vw,670px);padding:clamp(16px,3vw,34px);font-size:clamp(13px,1.4vw,16px)}
+#inputLab h2{font-size:clamp(46px,6vw,73px);margin:12px 0 18px}
+#inputLab p{color:var(--muted)}
+#inputLab>label{display:grid;grid-template-columns:7ch 1fr 6ch;gap:10px;margin:14px 0}
+#inputLab input{min-width:0;accent-color:var(--red);cursor:pointer}
+#inputLab output{text-align:right}
+.fields{display:grid;grid-template-columns:1.6fr 1.6fr 1fr 1fr;margin:25px 0;background:#1a1413}
+.fields div{font-size:clamp(10px,1vw,13px);border-top:2px solid currentColor;color:#bfb5aa;padding:10px 0;text-align:center}
+.fields div:nth-child(3){color:#ff7364}
+.fields code{display:block;font-size:clamp(10px,2.42vw,16px);font-weight:700;color:var(--paper);white-space:pre}
+.experiments{display:flex;gap:18px;flex-wrap:wrap;margin:22px 0}
+.experiments label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#decoded{border-left:2px solid;padding:8px 10px;color:#9ff3d7;background:#0d1f19;margin-bottom:24px}
+#decoded.bad{background:#260e0a;color:#ff8479}
+@media(max-width:470px){.fields{grid-template-columns:repeat(2,1fr)}.fields code{font-size:13px}.experiments{gap:8px}}
 dialog::backdrop{background:#030000eb}video{width:100%;max-height:75vh;display:block}
 @media(min-width:1020px) and (max-height:820px){.hero{padding-block:26px}.organ{width:min(100%,69vh);justify-self:center;min-width:480px}h1{font-size:min(8.23vw,14vh)}}
 @media(max-width:1100px){
@@ -118,11 +143,11 @@ dialog::backdrop{background:#030000eb}video{width:100%;max-height:75vh;display:b
  header{padding-block:16px}nav a:nth-child(1){display:none}.git{padding:6px 10px}
  .brand{font-size:24px}.pitch p{font-size:14px}.actions{font-size:13px;gap:19px}.primary{gap:14px}
  .port,.touch,.bio{font-size:10px}.port{padding:2px 4px;gap:4px}
- .bio{gap:7px;width:61%;right:0;bottom:7%}.touch{right:0}.unity,.native{left:0}.godot{right:0}
+ .bio{gap:7px;width:61%;right:0;bottom:7%}.touch{right:0;bottom:0}.unity,.native{left:0}.godot{right:0}
  .slug{font-size:10px;gap:9px}#matrix{font-size:11px;gap:3px;grid-template-columns:4.2em repeat(12,minmax(0,1fr))}
  #matrix button{aspect-ratio:.55}#case,pre,#commands,.rail,#detail{font-size:12px}
  .bench,.code,.start>div+div{padding:13px}.integrations{font-size:12px}
- footer span{order:3}footer .brand{font-size:21px}.ribbon div{font-size:11px}summary{font-size:14px}
+ footer span{order:3}footer .brand{font-size:21px}.ribbon .ticker{font-size:11px}summary{font-size:14px}
 }
 @media(max-width:365px){.actions{gap:12px;font-size:12px}.primary{padding:12px}#watch{gap:8px}#watch span{width:24px;height:24px}.integrations{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){
@@ -133,7 +158,7 @@ dialog::backdrop{background:#030000eb}video{width:100%;max-height:75vh;display:b
  @keyframes reveal{from{opacity:0;transform:translateY(22px);clip-path:inset(0 0 20% 0)}to{opacity:1;transform:none;clip-path:none}}
  @keyframes charge{from{opacity:0;filter:brightness(2.4)}to{opacity:1;filter:brightness(1)}}
 }
-@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*::after,*::before{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.anatomy{transform:none!important}:root{scroll-behavior:auto}*,*::after,*::before{animation:none!important;transition:none!important}}
 
 .organ{mix-blend-mode:screen}
 .git{white-space:nowrap}
