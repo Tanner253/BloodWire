@@ -8,6 +8,14 @@
 
 **0.7.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
 
+## Close one byte before the end of a game update
+
+[Replay 72 public WSS trials](https://www.bloodwire.dev/close/) · [Download BloodWire WS 0.3.0](https://www.bloodwire.dev/close/bloodwire-ws-0.3.0.zip) · [Repeat the internet test](socket/live/README.md) · [Native Blood examples](socket/README.md)
+
+In all 72 connections, the native Blood client answered a Ping and both ends reported Close 1001. The client received zero snapshots when the server closed between fragments and one exact snapshot per connection when the server finished the message first. Use the last complete update your game applied to decide where to resume.
+
+We ran 24 trials per region from one Windows machine against temporary servers in iad1, fra1 and hnd1. The separate SimNet suite checks all 1,023 internal splits of the same synthetic payload in both orders. The main multiplayer SDK remains at 0.7.0.
+
 ## Test a heartbeat during a fragmented game update
 
 [Replay the 2,046 cases](https://www.bloodwire.dev/socket/) · [Download BloodWire WS 0.2.0](https://www.bloodwire.dev/socket/bloodwire-ws-0.2.0.zip) · [Test your own bytes](socket/README.md) · [28 interrupted save replies](https://www.bloodwire.dev/socket/receipt.html)

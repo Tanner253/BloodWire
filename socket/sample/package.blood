@@ -1,6 +1,6 @@
 Package {
     name: "receipt"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "receipt.main"
     deps: [
         Dep { name: "wiretest", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }

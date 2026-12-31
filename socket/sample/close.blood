@@ -1,0 +1,86 @@
+namespace receipt
+
+@derive(std.Json)
+priv struct CloseTrial {
+    split: u64,
+    mode: str,
+    code: u16,
+    reply: u16,
+    pong: bool,
+    snapshots: u64,
+}
+
+@derive(std.Json)
+priv struct CloseReport {
+    version: str,
+    payloadBytes: u64,
+    runs: Vec<CloseTrial>,
+}
+
+/// Run the same heartbeat twice per split. Only the control gets the final
+/// continuation before the peer sends a Going Away frame.
+priv fn close_trial(split: u64, complete: bool) -> CloseTrial
+    fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let data = snapshot_bytes()
+    check_close(data.view_of(), split, complete)?
+}
+
+priv fn check_close(data: [u8], split: u64, complete: bool) -> CloseTrial
+    fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    provide { wiretest.Network } {
+        std.sim.Env.seed(42)
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+
+        peer.begin_binary(data, split)?
+        peer.ping(b"tick")?
+        let ping = client.next_event(wiretest.after(100))?
+        assert ping is .Some(.Ping(payload)) && std.bytes.eq(payload.view_of(), b"tick")
+        peer.expect_pong(b"tick")?
+        let pong = peer.requests() == 1 && !peer.has_request()?
+        assert pong && client.phase() is .Open
+        if complete { peer.resume()? }
+        peer.send_close(1001, "deploy")?
+
+        let snapshots: u64 = 0
+        let received: u16 = 0
+        for _ in 0..2 {
+            let event = client.next_event(wiretest.after(100))?
+            if event is .Some(.Message(.Binary(bytes))) {
+                assert std.bytes.eq(bytes.view_of(), data)
+                snapshots += 1
+            } else if event is .Some(.Closed(.Clean(.Status { code, reason }))) {
+                assert reason == "deploy"
+                received = code
+                break
+            } else {
+                assert false
+            }
+        }
+        assert received == 1001
+        assert snapshots == (if complete { 1 } else { 0 })
+        let reply = peer.expect_close(1001)?
+        let end = client.next_event(wiretest.after(100))?
+        assert end is .None && client.phase() is .Closed
+        assert peer.requests() == 2 && !peer.has_request()?
+        CloseTrial {
+            split, mode: if complete { "complete" } else { "close" },
+            code: received, reply, pong, snapshots,
+        }
+    }
+}
+
+priv fn close_sweep() -> CloseReport fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let runs: Vec<CloseTrial> = []
+    for split in 1..SNAPSHOT_BYTES {
+        runs.push(close_trial(split, false)?)
+        runs.push(close_trial(split, true)?)
+    }
+    CloseReport { version: "0.3.0", payloadBytes: SNAPSHOT_BYTES, runs }
+}
+
+pub fn write_closes() needs { std.sys.Stdio } fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let report = close_sweep()?
+    std.sys.Stdio.write_out(std.json.encode(report))?
+}

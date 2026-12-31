@@ -45,23 +45,6 @@ function quickstart(){
 $('task').onchange=$('install').onchange=quickstart
 $('repeatTest').onclick=()=>{$('task').value='soak';quickstart()}
 quickstart()
-let copyReset
-$('copyCA').onclick=async()=>{
-  const label=$('copyCA').querySelector('span')
-  try{
-    await navigator.clipboard.writeText($('ca').textContent)
-    label.textContent='Copied'
-  }catch{
-    const range=document.createRange()
-    range.selectNodeContents($('ca'))
-    const selection=getSelection()
-    selection.removeAllRanges()
-    selection.addRange(range)
-    label.textContent='Selected'
-  }
-  clearTimeout(copyReset)
-  copyReset=setTimeout(()=>label.textContent='Copy',2000)
-}
 const movie=dialog.querySelector('video')
 const trailerLabel=movie.getAttribute('aria-label')
 function screenTest(soak){

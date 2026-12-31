@@ -15,6 +15,7 @@ pub enum Error {
     TooLarge,
     PastEnd { cut: u64, size: u64 },
     InvalidSplit { split: u64, size: u64 },
+    InvalidCloseCode { code: u16 },
     Paused,
     NotPaused,
     Disconnected,
@@ -121,6 +122,27 @@ pub fn Peer.expect_pong(mut p: Peer, bytes: [u8]) needs { std.sys.Net } fails { 
     }
 }
 
+priv fn close_payload(code: u16, reason: str) -> std.bytes.Bytes fails { Error } {
+    if !http.WsClose.is_valid_send_code(code) { fail Error.InvalidCloseCode { code } }
+    if reason.len() > 123 { fail Error.TooLarge }
+    let payload = std.bytes.Bytes.with_capacity(2 + reason.len())
+    payload.push_u16_be(code)
+    payload.push_str(reason)
+    payload
+}
+
+/// Check a masked Close frame and return the observed status. Blood's automatic
+/// reply echoes only the status. Pass reason to check an application-sent Close.
+pub fn Peer.expect_close(mut p: Peer, code: u16, reason: str = "") -> u16
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    let expected = close_payload(code, reason)?
+    let frame = p.read()?
+    if frame.opcode != http.WS_OPCODE_CLOSE || !std.bytes.eq(frame.payload.view_of(), expected.view_of()) {
+        fail Error.UnexpectedRequest
+    }
+    std.bytes.load_u16_be(frame.payload.view_of(), 0)
+}
+
 pub fn Peer.requests(p: Peer) -> u64 { p.seen }
 
 pub fn Peer.has_request(p: Peer) -> bool needs { std.sys.Net } fails { std.sys.IoError } {
@@ -187,6 +209,19 @@ pub fn Peer.ping(mut p: Peer, bytes: [u8]) needs { std.sys.Net } fails { Error, 
     if bytes.len() > 125 { fail Error.TooLarge }
     let frame = http.ws_encode_frame(true, http.WS_OPCODE_PING, bytes, .None)
     std.sys.Net.send(p.fd, frame.view_of())?
+}
+
+/// Send a Close on a frame boundary and discard any unsent continuation.
+/// Reading the client's masked reply remains possible until Peer.close().
+pub fn Peer.send_close(mut p: Peer, code: u16, reason: str = "")
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    if p.ended { fail Error.Disconnected }
+    if p.pending.len() != 0 && !p.continuation { fail Error.Paused }
+    let payload = close_payload(code, reason)?
+    let frame = http.ws_encode_frame(true, http.WS_OPCODE_CLOSE, payload.view_of(), .None)
+    std.sys.Net.send(p.fd, frame.view_of())?
+    p.ended = true
+    p.pending.clear()
 }
 
 /// Send the rest of a paused frame or the final continuation exactly once.

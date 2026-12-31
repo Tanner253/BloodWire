@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090808">
+<title>BloodWire WS · Close 1001</title>
+<meta name="description" content="A 1,024-byte game snapshot. One byte left to send. Replay a WebSocket Close between fragments over the public internet, then test it in Blood.">
+<link rel="canonical" href="https://www.bloodwire.dev/close/">
+<meta property="og:title" content="What if the server closes one byte early? · BloodWire WS">
+<meta property="og:description" content="Replay recorded WSS trials, compare both outcomes and run the native Blood tests.">
+<link rel="icon" href="../mark.svg">
+<link rel="preload" href="../lab/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../socket/socket.css">
+<link rel="stylesheet" href="./close.css">
+<script type="module" src="./close.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the replay</a>
+<header>
+  <a class="brand" href="../"><img src="../mark.svg" width="41" height="36" alt="">BLOODWIRE <span>WS</span></a>
+  <nav aria-label="WebSocket kit">
+    <a class="raw" href="#results">Results ↓</a>
+    <a class="switch" href="../socket/">Pulse check ↗</a>
+    <a class="get" href="#setup">Get the kit <span aria-hidden="true">↓</span></a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <section aria-labelledby="title">
+    <div class="intro">
+      <div>
+        <p class="kicker"><b>0.3.0</b> <span id="edition">PUBLIC WSS FIELD TEST</span></p>
+        <h1 id="title">Close <em>1001.</em></h1>
+      </div>
+      <p class="pitch">The server has one byte left to send when it closes the WebSocket. <strong>Does the game get the snapshot?</strong></p>
+    </div>
+    <div id="demo" role="group" aria-label="Replay a recorded public WSS test">
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="When the server sends Close">
+          <button data-mode="close" aria-pressed="true" disabled><svg aria-hidden="true" viewBox="0 0 22 20"><path d="M0 10h6m10 0h6M11 2 5 18m12-16-6 16"/></svg>Close early</button>
+          <button data-mode="complete" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 22 20"><path d="M2 10l6 6L20 3"/></svg>Finish first</button>
+        </div>
+        <div class="metadata"><span>Public WSS</span><b id="count">Recorded replay</b></div>
+      </div>
+      <div class="scope" aria-hidden="true">
+        <canvas id="signal"></canvas>
+        <div class="meters">
+          <div><span>Payload sent</span><strong id="sent">–</strong><i> / 1,024 B</i><small id="gap"></small></div>
+          <div><span>Game received</span><strong id="result">Loading</strong><small id="detail"></small></div>
+        </div>
+      </div>
+      <div class="timings">
+        <div class="region"><label for="region">Region</label><select id="region" disabled></select></div>
+        <span>Ping → Pong <strong id="ping">–</strong></span>
+        <span>Close → end <strong id="end">–</strong></span>
+      </div>
+      <div class="transport">
+        <div class="controls">
+          <button id="play" disabled><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 1 15 8 2 15Z"/></svg><span>Replay</span></button>
+          <label for="split">First frame</label>
+          <select id="split" disabled aria-describedby="hint"></select>
+          <span id="hint" class="sr">Only split points recorded over the public internet are available.</span>
+        </div>
+        <ol id="events" aria-label="Frame sequence"></ol>
+      </div>
+    </div>
+    <div class="readout">
+      <p id="summary" role="status">Loading the recorded internet trials…</p>
+      <button id="share" disabled aria-live="polite">Copy case link</button>
+    </div>
+    <details id="case" hidden>
+      <summary>Reproduce this split in Blood</summary>
+      <p>Paste this into a new <code>*_tests.blood</code> file under <code>sample/</code> in the <a href="#setup">kit below</a>. The test uses SimNet to recreate the selected split and closing sequence. Region and internet timing apply only to the replay above.</p>
+      <div class="terminal">
+        <div><span>Blood / SimNet</span><button id="copy-case" aria-live="polite">Copy test</button></div>
+        <pre id="case-code"></pre>
+      </div>
+    </details>
+    <noscript><p>The replay requires JavaScript. <a href="./internet.json">Read the recorded WSS results</a> or <a href="#setup">run the native test</a>.</p></noscript>
+  </section>
+  <section id="results" aria-labelledby="run-title">
+    <div>
+      <p class="kicker"><b>01</b> PUBLIC INTERNET / WSS</p>
+      <h2 id="run-title">Same <em>Close.</em><br>Different result.</h2>
+      <p id="method">The server sends the first part of a synthetic game snapshot and waits for a Pong. It then closes immediately or sends the final fragment before closing. Each square in the heart diagram represents one payload byte.</p>
+      <p>The server uses code <code>1001</code> (“going away”) with the reason <code>deploy</code>. A clean closing handshake alone tells you nothing about the last snapshot. Track the last complete update your game applied.</p>
+      <figure id="latency" hidden>
+        <figcaption>Median Ping → Pong <span>by server region</span></figcaption>
+        <ul id="times"></ul>
+      </figure>
+      <p>A second run with the unpacked kit reproduced all 72 outcomes on fresh connections. The table and timings show the first run.</p>
+      <p class="links"><a href="./internet.json" download>WSS results ↓</a><a href="./repeat.json" download>Repeat run ↓</a><a href="https://github.com/Tanner253/BloodWire/tree/main/socket/live">Test source ↗</a><a href="../restart/">Restart test →</a></p>
+    </div>
+    <div class="evidence">
+      <table>
+        <caption>Recorded internet trials</caption>
+        <thead><tr><th scope="col">Observed</th><th scope="col">Close early</th><th scope="col">Finish first</th></tr></thead>
+        <tbody id="measures"></tbody>
+      </table>
+      <p id="scope"></p>
+    </div>
+  </section>
+  <section id="setup" aria-labelledby="setup-title">
+    <div>
+      <p class="kicker"><b>02</b> NATIVE BLOOD / SIMNET</p>
+      <h2 id="setup-title">Test <em>every split.</em></h2>
+      <p id="sim-result">Run the simulation locally in Blood with two closing sequences at every internal byte boundary.</p>
+      <p class="links"><a href="./sim.json" download>Simulation results ↓</a><a href="https://github.com/Tanner253/BloodWire/tree/main/socket">Source and guide ↗</a></p>
+    </div>
+    <div class="install">
+      <a class="download" href="./bloodwire-ws-0.3.0.zip" download>Download BloodWire WS <span>ZIP ↓</span></a>
+      <p>Unzip the kit. With Blood 0.0.28 and a native toolchain installed, run these commands from the workspace root.</p>
+      <div class="terminal">
+        <div><span>Terminal</span><button id="copy" aria-live="polite">Copy commands</button></div>
+        <pre id="commands">blood pkg fetch
+blood test --engine native
+blood run --dev receipt.close.main</pre>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><a href="../">← BloodWire</a><a href="#main">Replay again ↑</a></footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+namespace receipt.live
+
+// Optional internet test. Never called by the offline SimNet suite.
+@derive(std.Json)
+priv struct Observation {
+    split: u64,
+    mode: str,
+    ping: bool,
+    snapshots: u64,
+    code: u16,
+    reason: str,
+}
+
+priv fn trial(url: str, key: str, split: u64, complete: bool) -> Observation
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, tls.Tls }
+    fails { http.WsConnError } {
+    let mode = if complete { "complete" } else { "close" }
+    let conn = http.WsConn.connect(
+        "${url}/${split}/${mode}", [("X-BloodWire-Test", key.clone())], .None,
+        http.WsDialConfig { client: http.WsClientConfig { max_frame_bytes: 1024, max_message_bytes: 1024 } },
+    )?
+    defer conn.close(http.WsClose.normal(), 2000)
+    assert conn.is_tls()
+    let deadline = wiretest.after(10_000)
+    let first = conn.next_event(deadline)?
+    let ping = first is .Some(.Ping(payload)) && std.bytes.eq(payload.view_of(), b"tick")
+    assert ping
+    let snapshots: u64 = 0
+    let event = conn.next_event(deadline)?
+    if event is .Some(.Message(.Binary(bytes))) {
+        assert bytes.len() == 1024
+        for i in 0..bytes.len() {
+            assert bytes[i] == ((i * 37 + i / 256) % 256).to_u8()
+        }
+        snapshots += 1
+        event = conn.next_event(deadline)?
+    }
+    assert snapshots == (if complete { 1 } else { 0 })
+    let end = conn.next_event(deadline)?
+    assert end is .None && conn.phase() is .Closed
+    let .Some(.Closed(.Clean(.Status { code, reason }))) = move event else {
+        fail http.WsConnError.Protocol(.InvalidState)
+    }
+    assert code == 1001 && reason == "deploy"
+    Observation { split, mode, ping, snapshots, code, reason }
+}
+
+pub fn main() needs { std.sys.Host } fails { http.WsConnError, std.sys.IoError, std.NotFound } {
+    let url = std.os.env("BLOODWIRE_TEST_URL")?
+    let key = std.os.env("BLOODWIRE_TEST_KEY")?
+    assert url.starts_with("wss://") && url.ends_with("/wire")
+    assert key.len() == 64
+    provide { tls.Unaudited, http.DnsLookup } {
+        for split in [1u64, 2u64, 63u64, 125u64, 126u64, 127u64, 256u64, 512u64, 768u64, 898u64, 899u64, 1023u64] {
+            for complete in [false, true] {
+                let result = trial(url, key, split, complete)?
+                std.sys.Stdio.write_out(std.json.encode(result))?
+                std.sys.Stdio.write_out("\n")?
+            }
+        }
+    }
+}

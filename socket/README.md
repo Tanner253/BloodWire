@@ -1,8 +1,8 @@
-# BloodWire WS 0.2.0
+# BloodWire WS 0.3.0
 
 Test how your Blood client handles a reply that arrives late or stops halfway. The `wiretest` package pairs Blood's `http.WsConn` with a peer you control on `std.sim.SimNet`. It works without a listening port, a hosted service, wall-clock sleeps or the BloodWire game SDK.
 
-[Replay a snapshot](https://www.bloodwire.dev/socket/) · [Download the 2,046 results](https://www.bloodwire.dev/socket/fragments.json) · [Replay a save reply](https://www.bloodwire.dev/socket/receipt.html)
+[Replay the internet test](https://www.bloodwire.dev/close/) · [Repeat it on your host](live/README.md) · [Simulate delays](https://www.bloodwire.dev/socket/) · [Replay a save reply](https://www.bloodwire.dev/socket/receipt.html)
 
 ## Run the example
 
@@ -11,11 +11,32 @@ Use [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) with
 ```sh
 blood pkg fetch
 blood test --engine native
+blood run --dev receipt.close.main
 blood run --dev receipt.fragments.main
 blood run --dev receipt.main
 ```
 
-The first command fetches five locked dependencies. Once cached, the tests can run offline. The two run commands print JSON for the snapshot sweep and the original 28 save replies respectively. The save report retains its 0.1.0 format. Both sweeps also run in the native test suite.
+The first command fetches five locked dependencies. Once cached, the tests can run offline. The three run commands print JSON for the Close sweep, the earlier disconnect and timeout sweep, and the original 28 save replies. Each report keeps its own format version. All three sweeps run in the native suite. The optional internet client runs only when you invoke it separately.
+
+## Send Close between fragments
+
+A successful closing handshake alone cannot tell you whether a player received a final snapshot. Record the last complete update applied by the game. If delivery matters, have the client acknowledge that update before closing or reconcile from the server on reconnect.
+
+In [sample/close.blood](sample/close.blood), the test sends a first fragment, confirms a matching Pong, and sends Close code 1001 with the reason `deploy`. The control finishes the message before Close. Try this example in a new `sample/*_tests.blood` file.
+
+```blood
+namespace receipt
+
+test "only a complete player update reaches the game" {
+    let player: Vec<u8> = [7, 0, 12, 0, 48, 0, 255, 128]
+    let early = check_close(player.view_of(), 7, false)?
+    let finished = check_close(player.view_of(), 7, true)?
+    assert early.reply == 1001 && finished.reply == 1001
+    assert early.snapshots == 0 && finished.snapshots == 1
+}
+```
+
+Replace the bytes with your serializer output. The [replay](https://www.bloodwire.dev/close/) can also generate a SimNet test for a recorded split. The simulator checks delivery and content on a virtual network. The [live fixture](live/README.md) uses a native client and separate public WSS host.
 
 ## Test your own game snapshot
 
@@ -55,6 +76,8 @@ Copy the `wiretest` directory into the workspace and add its path to the members
 - `peer.text(s)?` and `peer.binary(bytes)?` send complete frames by default. An optional `.Some(n)` sends the first **n encoded bytes**, including the header. Zero withholds the whole frame. At full length there is nothing left to resume. Larger positions fail before writing.
 - `peer.begin_text(s, split)?` and `peer.begin_binary(bytes, split)?` send the first of two frames. The split counts **payload bytes only** and must be strictly between zero and the payload length. It can fall inside a UTF-8 character. Invalid boundaries return `InvalidSplit` without writing.
 - `peer.ping(bytes)?` sends up to 125 bytes between complete frames, including between fragments. It refuses to interrupt a raw byte cut. Drive the client with `next_event` before calling `peer.expect_pong(bytes)?`, which consumes one masked frame and checks the opcode and echoed bytes.
+- `peer.send_close(1001, "deploy")?` sends a Close between frames and discards a pending continuation. A partial frame must be completed before sending Close. Invalid status codes and reasons over 123 UTF-8 bytes are refused before writing.
+- `peer.expect_close(1001)?` checks the next masked frame and returns its status. Blood 0.0.28 replies automatically with the status and an empty reason. To check a client-initiated Close, supply the expected reason as the second argument.
 - `peer.resume()?` completes a paused reply. A second reply is refused while one is pending. `peer.disconnect()?` ends the peer's write stream without a WebSocket Close and discards any saved suffix. Use a fresh pair to model a reconnect.
 - `wiretest.after(ms)` returns an absolute virtual deadline. Recompute it after a timeout. The 100 ms example represents simulated time.
-- This alpha sends one or two frames per server message, up to 65,535 payload bytes total. It reads single-frame client messages on a simulated cleartext connection with a fixed test handshake. Live network timing, TLS and database durability are outside its scope. Keep both endpoints inside the test layer.
+- The simulated peer sends one or two frames per server message, up to 65,535 payload bytes total. It reads single-frame client messages on a simulated cleartext connection with a fixed test handshake. Keep both endpoints inside the test layer. The separate WSS fixture measures real connections. Neither test establishes database durability or automatic recovery.

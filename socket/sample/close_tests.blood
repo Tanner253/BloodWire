@@ -1,0 +1,137 @@
+namespace receipt
+
+test "Close before and after the final fragment at every snapshot split" {
+    let report = close_sweep()?
+    assert report.payloadBytes == 1024
+    assert report.runs.len() == 2046
+    let complete: u64 = 0
+    for row in report.runs {
+        assert row.code == 1001 && row.reply == 1001 && row.pong
+        assert row.snapshots == (if row.mode == "complete" { 1 } else { 0 })
+        complete += row.snapshots
+    }
+    assert complete == 1023
+}
+
+test "a clean Close discards an unfinished UTF-8 character and prevents later writes" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        peer.begin_text("✓", 2)?
+        peer.send_close(1001, "deploy")?
+        let stale = try { peer.resume()?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert stale
+        let duplicate = try { peer.send_close(1000)?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert duplicate
+        let late = try { peer.text("late")?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert late
+        let closed = client.next_event(wiretest.after(100))?
+        assert closed == .Some(.Closed(.Clean(.Status { code: 1001, reason: "deploy" })))
+        assert peer.expect_close(1001)? == 1001
+        assert client.next_event(wiretest.after(100))? is .None
+        assert !peer.has_request()?
+    }
+}
+
+test "a raw byte cut must finish its frame before a Close" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        peer.text("state", .Some(2))?
+        let blocked = try { peer.send_close(1000)?; false } catch {
+            wiretest.Error.Paused => true,
+            err => fail err,
+        }
+        assert blocked
+        peer.resume()?
+        peer.send_close(1000)?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Text("state")))
+        assert client.next_event(wiretest.after(100))? == .Some(.Closed(.Clean(.Status { code: 1000, reason: "" })))
+        assert peer.expect_close(1000)? == 1000
+    }
+}
+
+test "invalid Close codes and reasons leave the continuation available" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        peer.begin_binary([7, 19], 1)?
+        for bad in [999u16, 1004u16, 1005u16, 1006u16, 1015u16, 2999u16, 5000u16] {
+            let invalid = try { peer.send_close(bad)?; false } catch {
+                wiretest.Error.InvalidCloseCode { code } => code == bad,
+                err => fail err,
+            }
+            assert invalid
+        }
+        let too_long = std.text.repeat("é", 62)
+        let oversized = try { peer.send_close(1000, too_long)?; false } catch {
+            wiretest.Error.TooLarge => true,
+            err => fail err,
+        }
+        assert oversized
+        let full = std.text.repeat("✓", 41)
+        peer.resume()?
+        peer.send_close(4000, full)?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Binary([7, 19])))
+        let closed = client.next_event(wiretest.after(100))?
+        assert closed == .Some(.Closed(.Clean(.Status { code: 4000, reason: full })))
+        assert peer.expect_close(4000)? == 4000
+        assert !peer.has_request()?
+    }
+}
+
+test "expect_close checks the opcode and reason and consumes mismatches once" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        client.send_binary([3, 233], wiretest.after(100))?
+        let wrong_kind = try { peer.expect_close(1001)?; false } catch {
+            wiretest.Error.UnexpectedRequest => true,
+            err => fail err,
+        }
+        assert wrong_kind
+        peer.send_close(1001, "deploy")?
+        assert client.next_event(wiretest.after(100))? == .Some(.Closed(.Clean(.Status { code: 1001, reason: "deploy" })))
+        let invalid = try { peer.expect_close(1006)?; false } catch {
+            wiretest.Error.InvalidCloseCode { code } => code == 1006,
+            err => fail err,
+        }
+        assert invalid
+        assert peer.has_request()?
+        let wrong_reason = try { peer.expect_close(1001, "deploy")?; false } catch {
+            wiretest.Error.UnexpectedRequest => true,
+            err => fail err,
+        }
+        assert wrong_reason
+        assert peer.requests() == 2 && !peer.has_request()?
+    }
+}
+
+test "an application Close can carry its own code and reason" {
+    provide { wiretest.Network } {
+        for expected in [1000u16, 4001u16] {
+            let (client, peer) = wiretest.open()?
+            defer peer.close()
+            client.close(.Status { code: 4001, reason: "leaving" }, 100)
+            let matched = try { peer.expect_close(expected, "leaving")? == 4001 } catch {
+                wiretest.Error.UnexpectedRequest => false,
+                err => fail err,
+            }
+            assert matched == (expected == 4001)
+            assert peer.requests() == 1
+        }
+    }
+}
