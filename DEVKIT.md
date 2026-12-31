@@ -1,8 +1,12 @@
-# BloodWire 0.5.0 · Multiplayer DevKit
+# BloodWire 0.5.1 · Multiplayer DevKit
 
 Start a four-player game, reproduce a scoring bug and test your fix against the same inputs. Spark Rush includes a browser game, Godot and Unity samples, and a native Blood pilot. A single Node.js server owns the rules and scores.
 
 **Alpha** · [BloodWire](https://www.bloodwire.dev/) · [Source on main](https://github.com/Tanner253/BloodWire/tree/main) · [API](INTEGRATION.md) · [Private hosting](deployment/README.md) · [Replay](replay/README.md) · [Verification](VERIFY.md)
+
+## Verify the installation
+
+Open a terminal in the extracted BloodWire folder. Run `node cli.mjs doctor` with Node.js 22.14 or newer. It starts a temporary local match and checks that two clients agree about the score before and after a disconnect. Look for **Ready for local multiplayer.** A failed check includes a suggested fix. [Troubleshooting](DOCTOR.md)
 
 ## Run 32 rooms on one machine
 
@@ -95,7 +99,7 @@ Leave the game running. Use `ws://127.0.0.1:8791/wire` locally. An empty room cr
 The npm SDK ships as a **local tarball**. In another Node ESM project, point npm to the extracted file. The following example assumes the DevKit is in a sibling folder called `BloodWire`.
 
 ```sh
-npm install ../BloodWire/bloodwire-0.5.0.tgz
+npm install ../BloodWire/bloodwire-0.5.1.tgz
 npx bloodwire init arena
 npx bloodwire dev arena
 ```

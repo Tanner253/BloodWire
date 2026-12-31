@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {audit} from './accessibility.mjs'
 import {chromium} from 'playwright-core'
 import {startGame} from '../dev.mjs'
 
@@ -78,6 +79,7 @@ try {
   const pilot = await context.newPage()
   await pilot.goto(app.url)
   await expectScores(pilot,'0/0')
+  await audit(pilot,'server range')
   const room = await pilot.innerText('#room')
   assert.match(room,/^[A-HJ-NP-Z2-9]{7}$/)
   const [peer] = await Promise.all([pilot.waitForEvent('popup'),pilot.click('#invite')])
@@ -122,10 +124,15 @@ try {
   await pilot.locator('#rewind[data-verdict="stale"]').waitFor()
   await Promise.all([expectScores(pilot,'1/2 0/0'),expectScores(peer,'1/2 0/0')])
 
+  let noteSockets=0
+  pilot.on('websocket',()=>noteSockets++)
   await pilot.goto(app.url+'/?pin=1')
   await comparePin(pilot,png)
   await pilot.reload()
   await comparePin(pilot,png)
+  assert.equal(noteSockets,0,'Reading an F9 note must not join a live room')
+  assert.equal(await pilot.innerText('#rewind'),'HIT')
+  assert.equal(await pilot.isDisabled('#fire'),true)
   assert.deepEqual(errors,[])
   console.log('PASS · two live range clients, shared score, delayed shot rejected, F9 picture and frozen trace restored twice')
 } finally {

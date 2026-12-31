@@ -11,16 +11,17 @@
 <body>
   <main>
     <header>
-      <h1><svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M20 1h16L23 15h11L8 39l7-17H4Z"/></svg>SPARK<span>RUSH</span></h1>
-      <button id="room" title="Switch rooms">·······</button>
-      <dialog id="rooms">
+      <h1><svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M20 1h16L23 15h11L8 39l7-17H4Z"/></svg>SPARK <span>RUSH</span></h1>
+      <button id="room" aria-haspopup="dialog" aria-controls="rooms" aria-label="Switch rooms" title="Switch rooms">·······</button>
+      <dialog id="rooms" aria-labelledby="room-title">
         <form id="join">
-          <strong>Join a room</strong>
-          <label>Room code <input name="room" autocomplete="off" maxlength="7" required pattern="[a-zA-Z0-9]{7}" placeholder="7 letters or digits"></label>
-          <nav><a href="./">New room</a><button type="button" id="cancel">Cancel</button><button class="primary">Join</button></nav>
+          <strong id="room-title">Join a room</strong>
+          <label>Room code <input name="room" autocomplete="off" maxlength="7" required pattern="[a-zA-Z0-9]{7}" aria-describedby="code-help" autofocus></label>
+          <span id="code-help">Enter the 7 letters or digits from your invitation.</span>
+          <nav aria-label="Join a room"><a href="./">New room</a><button type="button" id="cancel">Cancel</button><button class="primary">Join</button></nav>
         </form>
       </dialog>
-      <nav>
+      <nav aria-label="Invitations">
         <a id="second" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M14 3h7v7M21 3 11 13"/></svg>Open player 2
         </a>
@@ -32,27 +33,30 @@
 
     <section id="stage" aria-label="Spark Rush arena">
       <div class="bar">
-        <div id="scores"></div>
+        <ul id="scores" aria-label="Player scores"></ul>
         <div class="objective"><svg viewBox="0 0 24 24"><path d="M7 4h10v7a5 5 0 0 1-10 0zM7 6H3v2q0 4 5 4m9-6h4v2q0 4-5 4M12 16v4m-4 0h8"/></svg>First to <strong id="goal">12</strong> sparks</div>
       </div>
       <div class="field">
-        <canvas aria-label="Collect gold sparks. Move with arrows, WASD or drag. Press Space to dash." tabindex="0"></canvas>
+        <canvas aria-label="Collect gold sparks. Move with arrows, WASD or drag. Press Space to dash." tabindex="-1"></canvas>
         <div id="overlay">
           <h2 id="message">Connecting…</h2>
-          <button class="primary" id="again" hidden>Play again</button>
-          <a href="./" id="fresh" hidden>New room</a>
+          <div class="choices">
+            <button class="primary" id="again" hidden>Play again</button>
+            <button class="primary" id="retry" aria-describedby="message" hidden>Try again</button>
+            <a href="./" id="fresh" hidden>New room</a>
+          </div>
         </div>
       </div>
       <div class="controls">
         <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>
         <span class="drag"><svg viewBox="0 0 24 24"><path d="m4 3 16 8-7 2-2 7zM14 14l6 6"/></svg>Drag to move</span>
-        <button id="dash" disabled><kbd>Space</kbd><span>Dash</span><progress value="1" max="1" aria-label="Dash charge"></progress></button>
+        <button id="dash" disabled aria-keyshortcuts="Space"><kbd>Space</kbd><span>Dash</span><progress value="1" max="1" aria-hidden="true"></progress></button>
         <button id="expand" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
       </div>
     </section>
 
     <footer>
-      <span id="status" role="status">Connecting</span>
+      <div class="connection"><span id="status" role="status">Connecting</span><span id="ping" aria-live="off"></span></div>
       <label>Simulated latency
         <select id="latency" disabled>
           <option value="0">Off</option><option value="80">80 ms</option>
@@ -66,20 +70,20 @@
       <div class="tools"><strong>Network inspector</strong>
         <label>Jitter <select id="jitter"><option value="0">Off</option><option value="20">20 ms</option><option value="50">50 ms</option></select></label>
         <label>Loss <select id="loss"><option value="0">Off</option><option value="3">3%</option><option value="10">10%</option><option value="25">25%</option></select></label>
-        <button id="drop">Drop my connection</button>
+        <button id="drop" disabled>Drop my connection</button>
       </div>
-      <output id="metrics"></output>
+      <div id="metrics" aria-live="off"></div>
       <p id="history">Drop your connection to test automatic recovery. Only the room owner can simulate latency, jitter and loss.</p>
       <p>Press F9 on this computer to save a screenshot and a note.</p>
     </section>
   </main>
   <div id="notice" role="status" hidden></div>
-  <dialog id="access" aria-labelledby="access-title">
+  <dialog id="access" aria-labelledby="access-title" aria-describedby="access-info">
     <form id="access-form" method="dialog" autocomplete="off">
       <strong id="access-title">Private playtest</strong>
       <p id="access-info">Enter the join key from your host. It stays in memory for this connection.</p>
       <label>Join key <input id="join-key" type="password" autocomplete="off" required minlength="32" maxlength="256" autofocus></label>
-      <nav><button type="button" id="access-cancel">Cancel</button><button class="primary" id="unlock">Connect</button></nav>
+      <nav aria-label="Private playtest"><button type="button" id="access-cancel">Cancel</button><button class="primary" id="unlock">Connect</button></nav>
     </form>
   </dialog>
   <script type="module" src="main.js"></script>

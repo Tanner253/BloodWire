@@ -18,24 +18,39 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#top">Skip to replay lab</a>
 <header class="wrap">
 <a class="word" href="../"><img src="../mark.svg" width="32" height="32" alt="">bloodwire</a>
 <nav aria-label="Main"><a href="#replay">Replay</a><a href="../#range">Firing range</a><a href="https://github.com/Tanner253/BloodWire/blob/main/INTEGRATION.md">Docs ↗</a><a class="source" href="https://github.com/Tanner253/BloodWire">GitHub ↗</a></nav>
 </header>
-<main id="top">
-<section id="match" class="hero wrap">
+<main id="top" tabindex="-1">
+<p id="choiceKeys" class="sr-only">Use left and right arrows to change the selection. Home and End select the first and last choices.</p>
+<section id="match" class="hero wrap" aria-labelledby="matchHeading">
  <div class="pitch">
     <div class="eyebrow"><span>01</span> REPLAY LAB &nbsp; / &nbsp; RECORDED MATCH</div>
-    <h1>Four clients.<br>One <em>match.</em></h1>
+    <h1 id="matchHeading">Four clients.<br>One <em>match.</em></h1>
     <p>We dropped Unity mid-match. The web player scored. Would Unity get its seat and three points back?</p>
     <p class="small">Select a tick below to inspect the recording. We ran the Unity client under Mono on the same machine as the other three clients.</p>
-    <div class="ticks"><button data-tick="231">231 <span>Unity offline</span></button><button data-tick="243">243 <span>Web scores</span></button><button data-tick="249">249 <span>P2 returns</span></button><button data-tick="312">312 <span>Godot scores</span></button></div>
+    <div class="ticks" role="group" aria-label="Jump to a recorded tick" aria-describedby="choiceKeys">
+      <button data-tick="231" disabled>231 <span>Unity offline</span></button>
+      <button data-tick="243" disabled>243 <span>Web scores</span></button>
+      <button data-tick="249" disabled>249 <span>P2 returns</span></button>
+      <button data-tick="312" disabled>312 <span>Godot scores</span></button>
+    </div>
   </div>
   <div class="console player">
     <div class="bar"><span>SPARK RUSH &nbsp; / &nbsp; 60 Hz</span><span id="readout">TICK 0051</span></div>
-    <canvas width="960" height="480" aria-label="Recorded positions of four players"></canvas>
-    <div class="transport"><button id="play" type="button" aria-label="Play or pause match">Play</button><input type="range" id="tick" min="51" max="375" value="51" step="3" aria-label="Match tick"><a href="engine/match.json" download>JSON ↓</a></div>
-    <ul id="score"></ul>
+    <canvas width="960" height="480" role="img" aria-label="Recorded player positions" aria-describedby="positions"></canvas>
+    <p id="positions" class="sr-only"></p>
+    <div class="transport">
+      <button id="play" type="button" aria-label="Play recorded match" disabled>Play</button>
+      <input type="range" id="tick" min="51" max="375" value="51" step="3" aria-label="Match tick" aria-describedby="seekKeys" disabled>
+      <a href="engine/match.json" download>JSON ↓</a>
+    </div>
+    <p class="sr-only" id="seekKeys">Focusing this slider pauses playback. Use the arrow keys to move three ticks, Home for the start or End for the finish.</p>
+    <p class="sr-only" id="matchStatus" role="status" aria-atomic="true"></p>
+    <ul id="score" aria-label="Player scores"></ul>
+    <noscript>Enable JavaScript to explore the recording and run the lab checks.</noscript>
   </div>
 </section>
 <nav aria-label="Lab experiments" class="ports wrap">
@@ -45,29 +60,30 @@
  <a href="#packets"><b>04</b> Packet loss</a>
  <a href="#start"><b>05</b> Run locally</a>
 </nav>
-<section id="playtest" class="chapter wrap">
+<section id="playtest" class="chapter wrap" aria-labelledby="playtestHeading" tabindex="-1">
  <div class="eyebrow"><span>02</span> DISCONNECT TEST</div>
  <div class="split">
   <div>
-   <h2>Who took<br>my <em>loot?</em></h2>
+   <h2 id="playtestHeading">Who took<br>my <em>loot?</em></h2>
    <p>Player two picks up a coin. Their connection drops. A bug in the game clears their inventory while they’re offline.</p>
    <p class="small">Compare two recorded runs of the same test. The CLI opens two real sockets, cuts one and checks the player’s coins after they return and try to pick it up again.</p>
    <a href="https://github.com/Tanner253/BloodWire/tree/main/examples/coins" class="under">Read the game and the test ↗</a>
   </div>
   <div class="console">
    <div class="bar"><span>game.mjs</span><span>LOCAL RUNS</span></div>
-   <div class="toggle compare" role="group" aria-label="Recorded example"><button data-run="bug" aria-pressed="true">With bug</button><button data-run="fixed" aria-pressed="false">After fix</button></div>
+   <div class="toggle compare" role="group" aria-label="Recorded example" aria-describedby="choiceKeys"><button data-run="bug" aria-pressed="true" disabled>With bug</button><button data-run="fixed" aria-pressed="false" disabled>After fix</button></div>
+   <span id="codeState" class="sr-only"></span>
    <code id="reset">if (!p.connected) p.coins = 0</code>
-   <div class="result" role="status"><h3 id="outcome">Reading reports…</h3><div id="states"></div></div>
+   <div class="result" role="status" aria-atomic="true"><h3 id="outcome">Reading reports…</h3><div id="states" role="list" aria-label="Coin counts by phase"></div></div>
    <div class="bar"><code id="playcmd">node cli.mjs playtest examples/coins/buggy</code><a id="log" download href="engine/bug.json">JSON ↓</a></div>
   </div>
  </div>
 </section>
-<section id="replay" class="chapter wrap">
+<section id="replay" class="chapter wrap" aria-labelledby="replayHeading" tabindex="-1">
  <div class="eyebrow"><span>03</span> REPLAY LAB</div>
  <div class="split">
   <div>
-   <h2>Find the tick<br>that <em>changed.</em></h2>
+   <h2 id="replayHeading">Find the tick<br>that <em>changed.</em></h2>
    <p>Two players dash for a spark. The original rule gives each pickup one point. Change the reward, then run the same inputs through the new rules.</p>
    <p class="small">This runs the SDK’s replay checker in your browser. The same check can fail a build in CI.</p>
    <a class="under" href="https://github.com/Tanner253/BloodWire/blob/main/replay/README.md">Record your own match ↗</a>
@@ -75,16 +91,16 @@
   <div class="console">
    <div class="bar"><span>spark-rush.bwr</span><a href="engine/spark-rush.bwr" download>save ↓</a></div>
    <div class="code"><span>game.mjs</span><code>player.score += <strong id="amount">2</strong></code></div>
-   <div class="run"><div class="toggle" role="group" aria-label="Points per spark"><button type="button" data-points="1" aria-pressed="false">1 pt</button><button type="button" data-points="2" aria-pressed="true">2 pts</button></div><button class="btn red" id="check" disabled>Run replay <b>▶</b></button></div>
-   <div class="result" role="status"><h3 id="report">Loading capture…</h3><pre id="detail"></pre></div>
+   <div class="run"><div class="toggle" role="group" aria-label="Points per spark" aria-describedby="choiceKeys"><button type="button" data-points="1" aria-pressed="false" disabled>1 pt</button><button type="button" data-points="2" aria-pressed="true" disabled>2 pts</button></div><button class="btn red" id="check" disabled>Run replay <b aria-hidden="true">▶</b></button></div>
+   <div class="result" role="status" aria-atomic="true"><h3 id="report">Loading capture…</h3><pre id="detail"></pre></div>
   </div>
  </div>
 </section>
-<section id="packets" class="chapter wrap">
+<section id="packets" class="chapter wrap" aria-labelledby="packetsHeading" tabindex="-1">
  <div class="eyebrow"><span>04</span> INSIDE BLOOD</div>
  <div class="split">
   <div>
-   <h2>Twelve bytes<br>per <em>input.</em></h2>
+   <h2 id="packetsHeading">Twelve bytes<br>per <em>input.</em></h2>
    <p>The web client packs a sequence number, direction and buttons into 12 bytes. Drop a packet or truncate the last one. The same Blood core that ships with the SDK checks the stream in your browser.</p>
    <p class="small">3,600 digital inputs used 43,200 bytes in binary and 184,893 as JSON. That’s 76.6% fewer input payload bytes. Snapshots and network headers are excluded. <a href="https://github.com/Tanner253/BloodWire/blob/main/tools/input-size.mjs" class="under">Repeat the test ↗</a></p>
    <p class="small">The native reader passes Blood’s zero heap allocation and zero buffer copy checks. The JavaScript wrapper copies bytes into WebAssembly memory.</p>
@@ -92,17 +108,18 @@
   </div>
   <div class="console">
    <div class="bar"><span>wirecore.inspect_tape</span><a href="engine/wirecore.wasm" download>WASM ↓</a></div>
-   <div class="toggle compare" role="group" aria-label="Input stream"><button data-test="clean" aria-pressed="true">Intact</button><button data-test="skip" aria-pressed="false">Drop #2</button><button data-test="bad" aria-pressed="false">Truncate</button></div>
+   <div class="toggle compare" role="group" aria-label="Input stream" aria-describedby="choiceKeys"><button data-test="clean" aria-pressed="true" disabled>Intact</button><button data-test="skip" aria-pressed="false" disabled>Drop #2</button><button data-test="bad" aria-pressed="false" disabled>Truncate</button></div>
    <code id="hex">Loading packets…</code>
-   <div class="result" role="status"><h3 id="inspect"></h3><pre id="summary"></pre></div>
+   <div class="result" role="status" aria-atomic="true"><h3 id="inspect"></h3><pre id="summary"></pre></div>
   </div>
  </div>
 </section>
-<section id="start" class="chapter wrap">
+<section id="start" class="chapter wrap" aria-labelledby="startHeading" tabindex="-1">
  <div class="eyebrow"><span>05</span> QUICKSTART</div>
- <h2>Two players. <em>One laptop.</em></h2>
+ <h2 id="startHeading">Two players. <em>One laptop.</em></h2>
+ <p class="sr-only" id="copyStatus" role="status" aria-atomic="true"></p>
  <div class="steps">
-  <div><h3>01 / Start the server</h3><p>Extract the <a class="under" href="https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/BloodWire-DevKit.zip">developer kit</a> and run this from its folder with Node.js 22.14 or newer.</p><div class="command"><code>node cli.mjs dev template</code><button id="copy">Copy</button></div></div>
+  <div><h3>01 / Start the server</h3><p>Extract the <a class="under" href="https://github.com/Tanner253/BloodWire/releases/download/v0.5.1/BloodWire-DevKit.zip">developer kit</a> and run this from its folder with Node.js 22.14 or newer.</p><div class="command"><code>node cli.mjs dev template</code><button id="copy">Copy</button></div></div>
   <div><h3>02 / Break the connection</h3><p>Open the printed address. Choose <strong>Open player 2</strong>, then dash with Space. Under <strong>BloodWire tools</strong>, add lag or drop a connection mid-game.</p></div>
   <div><h3>03 / Bring your game</h3><p>Change the server rules in <code>template/game.mjs</code>. Add your client, or set up a <a class="under" href="https://github.com/Tanner253/BloodWire/tree/main/deployment">private TLS playtest</a> with a join key on your own host.</p></div>
  </div>
@@ -112,6 +129,6 @@
  <details><summary>What does a replay prove?</summary><p>The checker runs a recorded sequence of accepted inputs and actions through deterministic game code. It compares state and emitted events at each step. It does not reproduce a network outage, rendering or client physics. Review captures for sensitive gameplay data before sharing them.</p></details>
 </section>
 </main>
-<footer class="wrap"><a class="word" href="../"><img width="26" height="26" src="../mark.svg" alt="">bloodwire</a><span>Independent project built with <a class="under" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.5.0">Release notes ↗</a></footer>
+<footer class="wrap"><a class="word" href="../"><img width="26" height="26" src="../mark.svg" alt="">bloodwire</a><span>Independent project built with <a class="under" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.5.1">Release notes ↗</a></footer>
 <script type="module" src="site.js"></script>
 </body></html>

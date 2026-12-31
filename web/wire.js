@@ -103,6 +103,12 @@ export class Wire extends EventTarget {
 
   #setStatus(status) {
     if (this.status === status) return;
+    // Keep the last room and ID for seat comparisons. Authority and latency
+    // belong only to the live transport.
+    if (status !== 'online') {
+      this.owner = false;
+      this.ping = 0;
+    }
     this.status = status;
     this.#emit('status', status);
   }
@@ -167,8 +173,9 @@ export class Wire extends EventTarget {
       if (welcomed) lastActivity = performance.now();
       this.#receive(message);
     };
-    // WebSocket errors are followed by close. Back off between attempts.
-    socket.onclose = () => this.#lost(socket);
+    // Some runtimes report a failed HTTP upgrade as error without close.
+    // The socket identity check makes the usual error + close pair safe.
+    socket.onerror = socket.onclose = () => this.#lost(socket);
     this.#setStatus(this.#attempt ? 'reconnecting' : 'connecting');
   }
 
@@ -177,14 +184,22 @@ export class Wire extends EventTarget {
     this.#socket = null;
     clearTimeout(this.#watchdog);
     clearInterval(this.#heartbeat);
-    if (!this.autoReconnect) return this.close();
+    if (!this.autoReconnect) {
+      const joining = this.status === 'connecting';
+      this.close();
+      if (joining) this.#emit('error', { type: 'error', message: 'Connection closed before joining the game.' });
+      return;
+    }
     const delay = Math.min(5000, 250 * 2 ** this.#attempt++);
     this.#retry = setTimeout(() => this.#open(), delay);
     this.#setStatus('reconnecting');
   }
 
   #receive(message) {
+    // No state from this socket is usable until its own welcome arrives.
+    if (this.status !== 'online' && message.type !== 'welcome' && message.type !== 'error') return;
     if (message.type === 'welcome') {
+      if (this.status === 'online') return;
       this.lastTick = -1;
       if (this.#session?.token !== message.token) this.seq = this.update = 0;
       if (Number.isSafeInteger(message.seq)) this.seq = message.seq;
@@ -197,6 +212,7 @@ export class Wire extends EventTarget {
       clearInterval(this.#heartbeat);
       this.#heartbeat = setInterval(() => this.command('ping', { time: Date.now() }), 1000);
       this.#setStatus('online');
+      if (this.status !== 'online') return;
     } else if (message.type === 'frame') {
       if (message.tick <= this.lastTick) return;
       this.lastTick = message.tick;

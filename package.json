@@ -1,6 +1,6 @@
 {
   "name": "bloodwire",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -23,7 +23,8 @@
     "test:lifecycle": "node tools/lifecycle.mjs",
     "range": "node cli.mjs range",
     "test:range": "node tools/range-check.mjs",
-    "test:site": "node tools/site.mjs --check && node tools/site-check.mjs"
+    "test:distribution": "node tools/distribution-check.mjs",
+    "test:site": "node tools/site.mjs --check && node tools/site-check.mjs && node tools/lab-a11y.mjs"
   },
   "engines": {
     "node": ">=22.14"
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "axe-core": "4.14.1",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2"
   },
@@ -46,7 +48,10 @@
       "default": "./game.mjs"
     },
     "./rewind": "./web/rewind.js",
-    "./tickets": { "types": "./tickets.d.mts", "default": "./tickets.mjs" },
+    "./tickets": {
+      "types": "./tickets.d.mts",
+      "default": "./tickets.mjs"
+    },
     "./presence": "./web/presence.js",
     "./wirecore.wasm": "./web/wirecore.wasm"
   },

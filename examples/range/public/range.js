@@ -4,13 +4,13 @@ import {compare,target} from './rules.js'
 const $=id=>document.getElementById(id)
 const canvas=$('arena')
 const hosted=canvas.dataset.mode==='server'
-const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+const motion=matchMedia('(prefers-reduced-motion:reduce)')
 const image=new Image()
 if(!hosted)image.fetchPriority='low'
 image.src=new URL('ridge.png',import.meta.url).href
 const text=(id,s)=>$(id).textContent=s
 const message=s=>text('detail',s)
-let trace=null,fireTime=0,seq=0,game,run,draw,aim,ready=false,paused=reduced,waiting=false
+let trace=null,fireTime=0,seq=0,game,run,draw,aim,ready=false,paused=motion.matches,waiting=false
 let tick=216,clock=performance.now(),shotTime=0,restore=null
 let peers=[],painted
 function verdict(id,s){
@@ -41,6 +41,7 @@ function fire(x,y,t=tick){
     waiting=true
     const ms=ticks*1000/60
     setTimeout(()=>{
+      if(!waiting || !ready || seq!==shot.seq)return
       if(!game.action('fire',shot)){waiting=false;message('Offline. Wait for the room to reconnect.')}
     },ms)
     setTimeout(()=>{if(waiting&&seq===shot.seq){waiting=false;message('Shot response timed out. Try again.')}},1800)
@@ -60,7 +61,9 @@ function test(){
   }
 }
 function updateDelay(){
-  text('lag',Math.round(1000*Number($('delay').value)/60)+' ms')
+  const value=Math.round(1000*Number($('delay').value)/60)+' ms'
+  text('lag',value)
+  $('delay').setAttribute('aria-valuetext',value+' · '+$('delay').value+' ticks')
   if(!hosted && trace && !restore)show(run({seq:1,tick:trace.shotTick,x:trace.x,y:trace.y},Number($('delay').value)))
 }
 function labelPause(){
@@ -71,7 +74,7 @@ let animation
 function paint(time){
   const step=Math.min(100,time-clock)
   if(game && game.latest)tick=game.latest.tick
-  else if(!paused&&step>=1000/60){
+  else if(!game && !paused&&step>=1000/60){
     const count=Math.floor(step*.06)
     tick+=count
     clock=time-(step-count*1000/60)
@@ -92,7 +95,37 @@ async function start(){
   if(hosted){
     const {connectGame}=await import('/bloodwire/client.js')
     const {installPins}=await import('/bloodwire/pins.js')
-    const room=new URLSearchParams(location.search).get('room')||''
+    const params=new URLSearchParams(location.search)
+    const pin=params.get('pin')
+    // A note is an offline view. Do not allocate a seat or let a live
+    // snapshot overwrite the saved frame, scores or note after reload.
+    if(/^[1-9]\d{0,8}$/.test(pin) && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+      text('room','PIN '+pin)
+      text('invite','Back to live range')
+      $('invite').href='./'
+      $('invite').target='_self'
+      canvas.tabIndex=-1
+      canvas.setAttribute('aria-label','Saved shot from the firing range')
+      $('delay').disabled=true
+      text('scores','Saved frame')
+      message('Opening saved shot…')
+      let saved
+      installPins({canvas,getFrame:()=>saved,notify:message,restore:frame=>{
+        saved=frame
+        draw(frame.state)
+        const report=frame.state.report
+        if(report){
+          verdict('current',report.current)
+          verdict('rewind',report.rewound)
+          const ticks=report.tick-report.shotTick
+          $('delay').value=Math.max(0,Math.min(18,ticks))
+          text('lag',Math.round(ticks*1000/60)+' ms measured')
+        }else text('lag','—')
+        text('scores','Saved tick '+frame.tick)
+      }})
+      return
+    }
+    const room=params.get('room')||''
     game=await connectGame({room,name:'Pilot'})
     text('room',game.room)
     $('invite').href=game.inviteURL
@@ -102,13 +135,28 @@ async function start(){
       if(data.id===game.id&&data.seq===seq)show(data)
       else if(data.id!==game.id)peers.push({...data,time:performance.now()})
     })
-    game.on('status',s=>{message(s);if(s!=='online')waiting=false})
+    game.on('status',s=>{
+      ready=false
+      waiting=false
+      $('fire').disabled=true
+      if(s!=='online'){
+        peers=[]
+        trace=null
+        text('scores',s==='offline'?'Offline':'Reconnecting…')
+      }
+      message(s==='online'?'Connected. Waiting for players…':s)
+    })
     game.on('frame',f=>{
-      text('scores',f.players.map(p=>p.name+' '+p.score+'/'+p.shots+(p.connected?'':' (offline)')).join('   •   '))
+      const scores=f.players.map(p=>p.name+' '+p.score+'/'+p.shots+(p.connected?'':' (offline)')).join('   •   ')
+      if($('scores').textContent!==scores)text('scores',scores)
+      if(!ready){
+        $('fire').disabled=false
+        message('Fire a test shot or aim at the drone.')
+      }
       seq=Math.max(seq,f.players.find(p=>p.id===game.id)?.lastSeq||0)
       ready=true
     })
-    installPins({canvas,getFrame:()=>({tick,players:game.latest?.players||[],pickups:[],myId:game.id,
+    installPins({canvas,getFrame:()=>!ready||!painted?null:({tick:painted.tick,players:game.latest?.players||[],pickups:[],myId:game.id,
       state:painted}),
       restore:f=>{restore=f.state},notify:message})
     addEventListener('pagehide',()=>game.close())
@@ -120,6 +168,9 @@ async function start(){
     ready=true
     labelPause()
     $('pause').onclick=()=>{paused=!paused;clock=performance.now();labelPause()}
+    motion.addEventListener('change',event=>{
+      if(event.matches){paused=true;clock=performance.now();labelPause()}
+    })
   }
   canvas.addEventListener('pointermove',e=>{aim=coords(e)})
   canvas.addEventListener('pointerleave',()=>{aim=null})
@@ -128,7 +179,7 @@ async function start(){
     if(['Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)test()}
   })
   $('fire').onclick=test
-  $('fire').disabled=false
+  $('fire').disabled=!ready
   $('delay').oninput=updateDelay
   updateDelay()
   paint(performance.now())

@@ -4,9 +4,15 @@
 
 **Open-source multiplayer netcode for small games.** Check a shot against the tick a player saw, restore a seat after a disconnect and test both on your laptop. Bring your existing JavaScript game server or start a room with clients in Unity, Godot, the browser and native Blood.
 
-[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
+[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.5.1/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
 
-**0.5.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+**0.5.1 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+
+## Check your setup
+
+In the extracted kit or a checkout after `npm ci`, run `node cli.mjs doctor`. In an npm project with the [SDK installed](INTEGRATION.md), use `npx bloodwire doctor`. The command checks the Blood binary input codec, starts two local clients, awards a point and reconnects one player. It needs no hosted server or credentials.
+
+[First-run checks and fixes](DOCTOR.md) · [Choose your first task](https://www.bloodwire.dev/#start)
 
 ## Start with the problem you have
 

@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.300
+[Instrumental music]
+128 local clients in 32 rooms.
+
+00:00:02.300 --> 00:00:05.600
+Fast-forward through socket cuts.
+Each room holds four clients.
+
+00:00:05.600 --> 00:00:07.700
+Slow motion. Player 4 loses
+the connection in room 29.
+
+00:00:07.700 --> 00:00:10.100
+All four see the score and new input.
+The slowest recovery takes 380.4 ms.
+
+00:00:10.100 --> 00:00:12.500
+The minute of cuts finishes.
+All 192 recoveries are confirmed.
+
+00:00:12.500 --> 00:00:16.100
+129,598 inputs sent.
+95th percentile recovery in 364 ms.
+
+00:00:16.100 --> 00:00:20.000
+Run the local test from the DevKit.
+[Music fades]

@@ -17,24 +17,28 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#start">Skip to setup</a>
 <header class="wrap"><a href="/" class="brand"><img src="mark.svg" alt="">BLOODWIRE</a>
-<nav aria-label="Main"><a href="#range">Firing range</a><a href="#soak">Stress test</a><a href="lab/">Replay lab</a><a href="#start">Quickstart</a><a class="git" href="https://github.com/Tanner253/BloodWire"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.3c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.97.1-.75.4-1.27.74-1.56-2.57-.3-5.28-1.3-5.28-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.07 0 0 .97-.31 3.18 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.59.24 2.77.12 3.07.74.81 1.19 1.84 1.19 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.34c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg> GitHub ↗</a></nav>
+<button id="menu" aria-controls="navigation" aria-expanded="false" hidden>Menu <span aria-hidden="true">+</span></button>
+<nav id="navigation" aria-label="Main"><a href="#range">Firing range</a><a href="#soak">Stress test</a><a href="lab/">Replay lab</a><a href="#start">Quickstart</a><a class="git" href="https://github.com/Tanner253/BloodWire"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.3c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.97.1-.75.4-1.27.74-1.56-2.57-.3-5.28-1.3-5.28-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.07 0 0 .97-.31 3.18 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.59.24 2.77.12 3.07.74.81 1.19 1.84 1.19 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.34c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg> GitHub ↗</a></nav>
 </header>
 <aside class="dispatch wrap" aria-label="BloodWire links" id="contract">
  <a href="https://x.com/wagmidevsol/status/2138427479081791567" target="_blank" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.2 8.2L23 22h-6.5l-5.1-7.2L5 22H1.9l8-9.1L2 2h6.7l4.6 6.3L18.9 2Zm-1.3 18h1.8L7.6 3.9H5.7L17.6 20Z"/></svg>Release post ↗</a>
- <div><b title="Contract address">CA</b><code id="ca">A8p8VELPqzyfezs5UF51UMJepE4vxQbq1YTCWVX5pump</code>
- <button type="button" id="copyCA" aria-label="Copy contract address"><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6h10v10H6zM3 12H2V2h10v1"/></svg><span aria-live="polite">Copy</span></button></div>
+ <div><b title="Contract address">CA</b><span class="sr" id="caContext">BloodWire contract address</span><code id="ca">A8p8VELPqzyfezs5UF51UMJepE4vxQbq1YTCWVX5pump</code>
+ <button type="button" id="copyCA" aria-describedby="caContext"><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6h10v10H6zM3 12H2V2h10v1"/></svg><span aria-live="polite">Copy</span></button></div>
 </aside>
-<main>
+<main id="main" tabindex="-1">
 <section class="hero wrap">
  <div class="pitch">
-  <div class="slug"><span>v0.5.0 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
+  <div class="slug"><span>v0.5.1 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
   <h1>Netcode<br>with a <em>pulse.</em></h1>
   <p>BloodWire gives your game server-side hit detection, automatic reconnects and a way to test both under bad network conditions.</p>
-  <div class="actions"><a class="primary" href="#range">Play the demo <b>↓</b></a><button id="watch"><span>▶</span> Watch trailer</button></div>
+  <div class="actions"><a class="primary" href="#range">Play the demo <b>↓</b></a><button id="watch" aria-haspopup="dialog"><span>▶</span> Watch trailer</button></div>
  </div>
  <div class="organ">
-  <div class="scope" aria-label="Interactive network diagram">
+  <button type="button" id="pulseToggle" aria-pressed="false" aria-label="Pause heart and ticker" title="Pause heart and ticker"><span aria-hidden="true">Ⅱ</span></button>
+  <div class="scope" role="group" aria-label="Interactive network diagram">
    <div class="anatomy"><img src="lab/art/heart.png" alt="A red anatomical heart wired to four ethernet plugs" fetchpriority="high" id="engraving">
    <canvas id="pulse" width="960" height="960" aria-hidden="true"></canvas></div>
    <button id="beat" aria-label="Click to encode your input as a 12-byte packet, or use the arrow keys"></button>
@@ -82,7 +86,8 @@
    <p>We ran 32 four-player rooms at once on one machine and cut six connections per room in a minute.</p>
    <p>All 192 reconnects kept the original seat. Each time, all four clients saw the score survive and a new movement input take effect.</p>
    <p>Drag through the recording or jump to the slowest recovery. These timings measure local loopback. Internet conditions vary.</p>
-   <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/SOAK.md">Run the same test ↗</a>
+   <a class="link" href="#start" id="repeatTest">Run the same test ↓</a>
+   <a class="link" href="https://x.com/wagmidevsol/status/2138432666232139874" target="_blank" rel="noopener noreferrer">Demo on X ↗</a>
   </div>
   <div class="bench trace">
    <div class="rail"><button id="watchSoak" aria-haspopup="dialog">▶ Watch test / 00:20</button><a href="soak.json" download>Raw data ↓</a></div>
@@ -90,6 +95,7 @@
    <input type="range" id="seekTrace" min="0" max="60000" step="1" value="60000" disabled aria-label="Position in recorded test">
    <div class="traceButtons"><button id="playTrace" disabled>Replay 6×</button><button id="worstTrace" disabled>Slowest cut ↗</button></div>
    <p id="traceInfo">Loading recorded results…</p>
+   <span id="traceSummary" class="sr" role="status"></span>
   </div>
  </div>
 </section>
@@ -101,9 +107,10 @@
    <p>We cut a real socket in 48 local matches. Each time, every client had to confirm the player came back with their point and could send new input.</p>
    <a class="link" href="lab/#playtest">See what a failed test caught →</a>
   </div>
-  <div class="bench">
+  <div class="bench trials">
    <div class="rail"><span>SPARK RUSH / 48 RUNS</span><a href="sweep.json" download>Raw data ↓</a></div>
-   <div id="matrix" aria-label="Recorded recovery tests"></div>
+   <div id="matrix" role="group" aria-label="Recorded recovery tests" aria-describedby="matrixKeys"></div>
+   <p id="matrixKeys">Select a square, or use arrow keys to move between tests.</p>
    <div id="case" role="status">Select a test to inspect it.</div>
    <p>Recorded loopback test with injected latency, jitter and loss. Each square is a separate match. Timings describe this machine.</p>
   </div>
@@ -133,18 +140,41 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
 </section>
 <section class="wrap chapter" id="start">
  <div class="slug"><span>05</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
- <h2>Take it <em>for a spin.</em></h2>
- <p>Run the multiplayer range on your laptop. The browser demo above simulates shot delay locally. The kit opens real WebSockets and lets a second player join.</p>
- <div class="start"><div><a class="primary" href="https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a><p>Extract the kit and run <code>node cli.mjs range</code> from its folder.</p></div>
- <div><div class="rail"><span>LOCAL INSTALL / NPM</span><button id="copy">Copy commands</button></div><pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/bloodwire-0.5.0.tgz
-npx bloodwire range</pre></div></div>
+ <h2>Run your <em>first match.</em></h2>
+ <p>Choose a task and an install method. You need Node.js 22.14 or newer. Everything below runs on your machine.</p>
+ <div class="start">
+  <div>
+   <label for="task">What do you want to try?</label>
+   <select id="task">
+    <option value="range">Fire a shot with two players</option>
+    <option value="doctor">Check my installation</option>
+    <option value="game">Make an editable game</option>
+    <option value="soak">Repeat the 128-client test</option>
+   </select>
+   <fieldset id="install"><legend>Install with</legend>
+    <label><input type="radio" name="setup" value="npm" checked> npm</label>
+    <label><input type="radio" name="setup" value="kit"> Windows ZIP</label>
+   </fieldset>
+   <a class="primary" id="devkit" href="https://github.com/Tanner253/BloodWire/releases/download/v0.5.1/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a>
+   <p id="kitInfo">Prefer the ZIP? Extract it and run <code>node cli.mjs doctor</code> in the BloodWire folder.</p>
+  </div>
+  <div>
+   <div class="rail"><span id="setupTitle">TERMINAL / NPM</span><button id="copy" aria-live="polite">Copy commands</button></div>
+   <p id="setupWhere">In a new project folder, run each line in order.</p>
+   <pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.5.1/bloodwire-0.5.1.tgz
+npx bloodwire doctor
+npx bloodwire range</pre>
+   <div id="expected" role="status" aria-atomic="true">After “Ready for local multiplayer”, open the server URL. Choose “Open second player” and fire a test shot. Both windows should show the updated score.</div>
+   <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/DOCTOR.md">Troubleshoot setup ↗</a>
+  </div>
+ </div>
  <details><summary>Can I use just hit registration?</summary><p>Yes. Import <code>bloodwire/rewind</code> on an existing JavaScript server. Pass the compiled Blood core and supply your own history of spheres or circles. You keep your transport, gameplay and renderer.</p></details>
  <details><summary>What can I ship with this version?</summary><p>0.5 is a public alpha for small games and invited playtests. The room host is a single Node process. Reconnects need a live seat and its resume credential. Restarts end matches. Bring your own identity service, persistence and production load tests.</p></details>
  <details><summary>Can I test reconnects in CI?</summary><p>Run <code>node cli.mjs sweep template</code> in the DevKit. With npm, use <code>npx bloodwire init arena</code> and <code>npx bloodwire sweep arena</code>. Change the example’s playtest to earn an item in your game, break the connection and verify what every client sees. <a class="link" href="lab/#playtest">See a failing test →</a></p></details>
  <details><summary>What runs in Blood?</summary><p>Input packing, movement timing and ray intersections run in the shared Blood core. Node handles rooms, networking and game rules. The native Blood pilot uses plaintext local WebSockets. Unity, Godot and web clients can also connect over WSS.</p></details>
 </section>
 </main>
-<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.5.0">Release notes ↗</a></footer>
+<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.5.1">Release notes ↗</a></footer>
 <dialog id="inputLab" aria-labelledby="labTitle">
  <div class="rail"><span>BLOOD / WASM</span><form method="dialog"><button>Close ✕</button></form></div>
  <h2 id="labTitle">Your <em>12 bytes.</em></h2>
@@ -161,9 +191,20 @@ npx bloodwire range</pre></div></div>
  <div id="decoded" role="status"></div>
  <a href="lab/#packets" class="link">Test a stream of packets ↗</a>
 </dialog>
-<dialog id="cinema" aria-label="BloodWire trailer">
+<dialog id="cinema" aria-labelledby="movieTitle">
 <div class="rail"><span id="movieTitle">FIRING RANGE / 00:40</span><button id="close">Close ✕</button></div>
-<video controls playsinline preload="none" poster="poster.png" aria-label="A shot is checked with and without rewind. The trailer then shows how to run the range and network tests." src="trailer.mp4"></video>
+<video controls playsinline preload="none" poster="poster.png" aria-label="A shot is checked with and without rewind. The trailer then shows how to run the range and network tests." src="trailer.mp4"><track id="movieCaptions" kind="captions" srclang="en" label="English" src="trailer.vtt"></video>
+<details id="transcript"><summary>Read the video transcript</summary>
+<div id="rangeText">
+ <p>Over instrumental music, a player shoots a drone. A 150 ms delay moves the target before the server receives the shot. The server initially sees a miss. Rewinding nine ticks at 60 Hz recovers the hit.</p>
+ <p>Start the multiplayer SDK with <code>node cli.mjs range</code>, open the local URL and add a second player. Record trusted positions each tick and check a shot against the player’s view. The server rejects shots older than 200 ms.</p>
+ <p>A Unity player disconnects and returns to the same seat with the same score. A sweep runs 48 separate local matches with two to four players under four network profiles. Every client confirms the score survived. The film shows version 0.4.</p>
+</div>
+<div id="soakText" hidden>
+ <p>Over instrumental music, 128 clients occupy 32 rooms on one machine. The 60-second recording speeds up. A cross marks a cut connection. Green squares mark recovery.</p>
+ <p>In slow motion, player 4 in room 29 loses the connection. After 380.4 ms, all four clients confirm the same seat, score and new movement. This was the slowest recovery.</p>
+ <p>192 of 192 disconnects recovered. The clients sent 129,598 inputs. The 95th percentile recovery took 364 ms on loopback. Repeat the test with <code>node cli.mjs soak --rooms 32 --players 4 --cuts 6 --seconds 60 --seed 17</code>.</p>
+</div></details>
 </dialog>
 <script type="module" src="range/range.js"></script>
 <script type="module" src="soak.js"></script><script type="module" src="heart.js"></script><script type="module" src="home.js"></script></body></html>

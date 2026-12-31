@@ -1,4 +1,5 @@
 // End-to-end browser test with an ephemeral loopback identity. No system trust changes.
+import {audit} from './accessibility.mjs'
 import { chromium } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -34,6 +35,8 @@ try {
   ctx.on('request',r=>urls.push(r.url()))
   const a=await ctx.newPage()
   await a.goto(site.url)
+  await a.waitForSelector('#join-key')
+  await audit(a,'TLS admission')
   await a.fill('#join-key','x'.repeat(39))
   await a.click('#unlock')
   await a.getByText(/key rejected/).waitFor()

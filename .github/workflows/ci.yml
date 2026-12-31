@@ -19,6 +19,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run test:types
+      - name: Diagnose the installation and prove a reconnect
+        run: node cli.mjs doctor template --json
       - run: node tools/input-size.mjs
       - run: node cli.mjs playtest examples/coins
       - run: node cli.mjs replay replay/spark-rush.bwr --game template
@@ -27,6 +29,7 @@ jobs:
       - run: npm run test:lifecycle
       - if: matrix.node == '22.x'
         run: |
+          npm run test:distribution
           npm run test:site
           npm run test:range
           node cli.mjs sweep template --profile wifi --players 2 --seeds 17 --junit .cache/sweep.xml

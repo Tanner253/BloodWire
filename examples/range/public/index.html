@@ -13,12 +13,12 @@ a,#room{color:#ff6659}p{color:#b4aca8}#scores{white-space:pre-wrap}
 <header><h1>BLOODWIRE / LIVE RANGE</h1><span>ROOM <b id="room">…</b></span><a id="invite" target="_blank" rel="noopener">Open second player ↗</a></header>
 <div class="range">
   <canvas id="arena" data-mode="server" tabindex="0" width="1280" height="720" aria-label="Moving drone. Click to shoot, or press Space for a centered test shot."></canvas>
-  <div class="controls"><label for="delay">Delay</label><input type="range" id="delay" min="0" max="18" value="6" aria-label="Injected shot delay, in 60 Hz ticks"><output id="lag" for="delay">150 ms</output><button id="fire" disabled>Fire test shot</button></div>
+  <div class="controls"><label for="delay">Delay</label><input type="range" id="delay" min="0" max="18" value="6" aria-label="Injected shot delay, in 60 Hz ticks"><output id="lag" for="delay">100 ms</output><button id="fire" disabled>Fire test shot</button></div>
   <div role="status" aria-live="polite">
    <div class="pair"><div><span>On arrival</span><b id="current">—</b></div><div><span>With rewind</span><b id="rewind">—</b></div></div>
    <p id="detail">Click the drone or fire a centered test shot.</p>
   </div>
 </div>
-<footer><span id="scores">Joining…</span><span>F9 · Save a note</span></footer>
+<footer><span id="scores" role="status">Joining…</span><span>F9 · Save a note</span></footer>
 <p>Aim at the drone. Delay holds your shot before sending it over a real WebSocket. The server uses its own tick and keeps 200 ms of history. The measured age includes the time since the last snapshot. Score shows hits / shots.</p>
 <script type="module" src="range.js"></script></body></html>

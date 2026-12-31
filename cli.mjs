@@ -3,9 +3,9 @@ import {parseArgs} from 'node:util'
 import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
-import {init,startGame} from './dev.mjs'
 
 const help = `BloodWire 0.5  ·  multiplayer development kit
+  bloodwire doctor [my-game]      Check the installation, starter multiplayer and optional web project
   bloodwire soak --rooms 4        Exercise concurrent local rooms and reconnects
   bloodwire range                 Play the multiplayer hit registration demo
   bloodwire sweep my-game         Run seeded network and recovery tests in CI
@@ -22,6 +22,11 @@ const help = `BloodWire 0.5  ·  multiplayer development kit
 
 async function main([command,...args]) {
   if (!command || ['--help','-h','help'].includes(command))return console.log(help)
+  if (command==='doctor') {
+    const {doctor} = await import('./tools/doctor.mjs')
+    process.exitCode = await doctor(args)
+    return
+  }
   if (command==='soak') {
     const {soakCLI} = await import('./tools/soak.mjs')
     process.exitCode = await soakCLI(args)
@@ -65,6 +70,7 @@ async function main([command,...args]) {
     return
   }
   if (!['dev','serve','init'].includes(command))throw Error(help)
+  const {init,startGame} = await import('./dev.mjs')
   const {values,positionals} = parseArgs({args,allowPositionals:true,options:command==='init'?{}:{
     port:{type:'string'},lan:{type:'boolean'},open:{type:'boolean'},...(command==='dev'?{record:{type:'string'}}:{})
   }})

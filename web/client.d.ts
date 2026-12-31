@@ -85,25 +85,30 @@ export interface ClientStats {
 }
 
 export interface GameClient<State extends object = object, World extends object = object> {
+  /** Last joined seat. Compare across online events to detect a replacement after expiry. */
   readonly id: string
   readonly room: string
+  /** True only while connected as room owner. */
   readonly owner: boolean
   readonly status: Status
   readonly ping: number
   readonly inviteURL: string
   readonly tools: boolean
   readonly stats: ClientStats
+  /** Copy of the current connection's last snapshot. Null while disconnected or awaiting the first frame. */
   readonly latest: Frame<State, World> | null
   predict: boolean
   /** Subscribe and return an unsubscribe function. */
   on<K extends keyof ClientEvents<State, World>>(event: K, handler: (value: ClientEvents<State, World>[K]) => void): () => void
+  /** Held until changed or disconnected. Calls while disconnected are ignored. */
   input(x: number, y: number, buttons?: number): void
   action(name: string, data?: Json): boolean
   /** Test automatic reconnection in development. Only interrupts this client. */
   interrupt(): boolean
   simulate(network?: Partial<Network>): boolean
-  /** A renderable copy with prediction and interpolation applied, once a frame arrives. */
+  /** Predicted and interpolated copy. Null until a frame arrives on the current connection. */
   sample(): Frame<State, World> | null
+  /** Stop retries and clear live state. Repeated calls are safe. */
   close(): void
 }
 

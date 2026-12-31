@@ -6,6 +6,15 @@ const anatomy=document.querySelector('.anatomy')
 const plate=$('pulse'),c=plate.getContext('2d')
 const monitor=$('ecg').getContext('2d')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const isStill=()=>reduce.matches || document.documentElement.hasAttribute('data-still')
+const control=$('pulseToggle')
+control.onclick=()=>{
+  const paused=document.documentElement.toggleAttribute('data-still')
+  control.setAttribute('aria-pressed',String(paused))
+  control.title=paused?'Resume heart and ticker':'Pause heart and ticker'
+  control.firstElementChild.textContent=paused?'▶':'Ⅱ'
+  update()
+}
 const ports=[...document.querySelectorAll('.port')]
 const online=[true,true,true,true]
 const phase0=[.07,.17,.04,.13]
@@ -89,7 +98,7 @@ export function renderHeart(phase,force=0,rate=72){
   c.globalCompositeOperation='lighter'
   light(557,638,490+120*beat,.1+.58*beat+.35*force)
   light(700,790,310,.27*pressure((phase+.94)%1)+.2*force)
-  if(anatomy && !reduce.matches){
+  if(anatomy && !isStill()){
     // A slight recoil with each of the two pressure peaks, then a slower return.
     const kick=beat-.43*pressure((phase+.93)%1)+force*.84
     anatomy.style.transform='translateY('+(-1.15*kick)+'%) rotate('+(-1.65*kick)+'deg)'
@@ -126,14 +135,14 @@ export function renderHeart(phase,force=0,rate=72){
 }
 let phase=0,tap=-10000,fast=false,visible=true,prev=0,rate=72,rateText=0,raf
 function frame(now){
-  if(reduce.matches)return update()
+  if(isStill())return update()
   const since=Math.max(0,now-tap)
   rate=72+Math.round(Math.max(0,1-since/3200)*76)+(fast?20:0)
   if(rate!==rateText){$('bpm').textContent=rate+' BPM';rateText=rate}
   phase=(phase+Math.min(55,now-prev)*rate/60000)%1
   renderHeart(phase,Math.max(0,1-since/650),rate)
   prev=now
-  raf=visible && !reduce.matches ? requestAnimationFrame(frame) : null
+  raf=visible && !isStill() ? requestAnimationFrame(frame) : null
 }
 const ticker=document.querySelector('.ticker')
 const packet=document.querySelector('.packet')
@@ -144,6 +153,7 @@ const engine=fetch(new URL('./range/wirecore.wasm',import.meta.url))
 function reset(){
   clearTimeout(restore)
   restore=setTimeout(()=>{
+    if(packet.matches(':focus, :hover') || $('tutorial')===document.activeElement || lab.open)return
     ticker.style.visibility=''
     packet.hidden=true
     delete $('tutorial').dataset.ready
@@ -165,7 +175,7 @@ async function input(x,y,buttons){
     const byte=document.createElement('span')
     byte.textContent=value.toString(16).padStart(2,'0').toUpperCase()
     byte.title=i<4?'BloodWire v1 input':i<8?'Sequence':i===8?'Horizontal axis':i===9?'Vertical axis':'Buttons'
-    if(!reduce.matches)byte.animate([{opacity:.1,transform:'translateY(65%)'},{opacity:1,transform:'none'}],
+    if(!isStill())byte.animate([{opacity:.1,transform:'translateY(65%)'},{opacity:1,transform:'none'}],
       {duration:200,delay:i*14,fill:'backwards'})
     return byte
   }))
@@ -215,7 +225,7 @@ $('tutorial').onclick=()=>{
 function trigger(){
   tap=performance.now()
   phase=.01
-  if(reduce.matches)renderHeart(.45,0,72)
+  if(isStill())renderHeart(.45,0,72)
 }
 $('beat').onclick=e=>{
   const rect=e.currentTarget.getBoundingClientRect()
@@ -242,10 +252,11 @@ for(const [i,b] of ports.entries()){
 }
 function update(){
   cancelAnimationFrame(raf)
-  if(reduce.matches&&anatomy){anatomy.style.transform='';$('bpm').textContent='72 BPM';rateText=72}
+  control.hidden=reduce.matches
+  if(isStill()&&anatomy){anatomy.style.transform='';$('bpm').textContent='72 BPM';rateText=72}
   if(visible&&!document.hidden){
     renderHeart(.46,0,72)
-    if(!reduce.matches)raf=requestAnimationFrame(frame)
+    if(!isStill())raf=requestAnimationFrame(frame)
   }
 }
 new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;update()}).observe(plate)

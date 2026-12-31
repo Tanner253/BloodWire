@@ -1,0 +1,44 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.400
+[Instrumental music]
+A player fires at a moving drone.
+
+00:00:02.400 --> 00:00:04.900
+150 ms later, the server sees a miss.
+
+00:00:04.900 --> 00:00:08.000
+Rewind nine ticks at 60 Hz.
+The shot hits the drone.
+
+00:00:08.000 --> 00:00:11.000
+BloodWire multiplayer SDK.
+The core is written in Blood.
+
+00:00:11.000 --> 00:00:14.600
+Run node cli.mjs range
+and open a second player.
+
+00:00:14.600 --> 00:00:19.000
+Record positions on the server.
+Check the shot against the player's view.
+
+00:00:19.000 --> 00:00:22.500
+The server rejects a shot
+older than 200 ms.
+
+00:00:22.500 --> 00:00:27.200
+Unity disconnects and rejoins
+with the same seat and score.
+
+00:00:27.200 --> 00:00:32.000
+A network sweep tests four profiles
+with two to four players per match.
+
+00:00:32.000 --> 00:00:36.000
+All 48 local matches pass.
+Every client confirms the score.
+
+00:00:36.000 --> 00:00:40.000
+BloodWire 0.4 alpha. Open source.
+[Music fades]

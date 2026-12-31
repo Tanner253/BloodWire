@@ -1,13 +1,20 @@
-# Verify BloodWire 0.5.0
+# Verify BloodWire 0.5.1
 
 Run these checks from the [BloodWire source root](https://github.com/Tanner253/BloodWire/tree/main) or the extracted DevKit with Node.js 22.14 or newer. Run `npm ci` in a fresh checkout. The Windows DevKit includes `ws` and the compiled Blood core. Install development dependencies with `npm ci` before the browser, TypeScript or cross-engine checks.
 
 The [BloodWire site](https://www.bloodwire.dev/) introduces the examples. The checks below run locally.
 
+## Check the site and the downloads
+
+From a full checkout after `npm ci`, run `npm run test:site` in headless Chrome. The tests check keyboard navigation, reduced motion, captions, replay controls and the generated site assets. The starter and range browser tests also use axe-core. Its automated checks catch a subset of accessibility problems. Test with a keyboard, a screen reader and real touch devices before shipping your own game.
+
+`npm run test:distribution` builds both archives, extracts the Windows ZIP, installs the tarball in a fresh npm project and exercises diagnosis, game creation and a live playtest. It requires tar on Windows or zip and unzip on Linux.
+
 ## Fast checks
 
 ```sh
 npm test
+node cli.mjs doctor template --json
 node cli.mjs playtest template
 node cli.mjs replay replay/spark-rush.bwr --game template
 node --test tests/replay.test.mjs

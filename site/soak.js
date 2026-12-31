@@ -33,6 +33,7 @@ async function load(){
     cancelAnimationFrame(raf)
     raf=0
     play.textContent=pos>=total?'Replay 6×':'Play 6×'
+    id('traceSummary').textContent=info.textContent
   }
   function run(from,end,rate,focus){
     pause()
@@ -53,6 +54,7 @@ async function load(){
       pause()
     }else run(slow.atMs,last(slow),.2,slow)
   }
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches)pause()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
   show(total)
   seek.disabled=play.disabled=worst.disabled=false

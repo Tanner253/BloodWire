@@ -72,6 +72,8 @@ export async function connectGame(options = {}) {
       return () => bus.removeEventListener(event,fn)
     },
     input(x, y, buttons=0) {
+      // Input sampled during a disconnect must not move a replacement seat.
+      if (wire.status !== 'online') return
       // Use the same quantization as the server, including half-step rounding.
       const {x:qx, y:qy} = core.unpack(core.pack(1,axis(x),axis(y),buttons & 65535))
       input = {x:qx, y:qy, buttons:buttons & 65535}
@@ -145,14 +147,17 @@ export async function connectGame(options = {}) {
       clearInterval(timer)
       clock = performance.now()
       timer = setInterval(pump,8)
+      // Publish online only after the new seat's metadata and clock are ready.
+      emit('status','online')
       resolve(game)
     }).on('status',status=>{
-      if (status === 'online') latest = null
-      else {
-        clearInterval(timer)
-        pending.length = 0
-        input = {x:0,y:0,buttons:0}
-      }
+      if (status === 'online') return
+      clearInterval(timer)
+      latest = null
+      frames.length = pending.length = 0
+      input = {x:0,y:0,buttons:0}
+      jitter = 0
+      tools = false
       emit('status',status)
     }).on('error',err=>{
       clearTimeout(timeout)

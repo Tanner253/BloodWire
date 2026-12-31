@@ -1,3 +1,4 @@
+import {audit} from './accessibility.mjs'
 import {chromium} from 'playwright-core'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
@@ -7,7 +8,7 @@ import assert from 'node:assert/strict'
 import {startPresence} from './presence.mjs'
 
 const root=resolve(import.meta.dirname,'..')
-const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.wasm':'application/wasm',
+const types={'.vtt':'text/vtt','.js':'text/javascript','.css':'text/css','.html':'text/html','.wasm':'application/wasm',
   '.mp4':'video/mp4','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'}
 const server=createServer(async(req,res)=>{
   let path=req.url.slice('/BloodWire/'.length).split('?')[0]; if(!path||path.endsWith('/'))path+='index.html'
@@ -46,9 +47,35 @@ try {
   for(const width of [1440,1280,1024,861,768,390,320]){
     await page.setViewportSize({width,height:900})
     if([1440,390].includes(width))await page.screenshot({path:resolve(folder,'home'+width+'.png')})
+    if([1440,390,320].includes(width))await audit(page,'home '+width)
     const overflow=await page.evaluate(()=>[...document.querySelectorAll('html,body,.hero,.pitch,.bench,.play,.range,.start,.actions')].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.scrollWidth,e.clientWidth]))
     assert.deepEqual(overflow,[],width+'px layout '+JSON.stringify(overflow))
   }
+  await page.locator('#menu').press('Enter')
+  assert.equal(await page.locator('#navigation a:visible').count(),5)
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'#range')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'menu')
+  assert.equal(await page.isVisible('#navigation'),false)
+  await page.locator('#menu').press('Enter')
+  await page.click('#navigation [href="#start"]')
+  assert.equal(await page.isVisible('#navigation'),false)
+  assert.ok(page.url().endsWith('#start'))
+  await page.locator('#start').screenshot({path:resolve(folder,'setup320.png')})
+  await page.click('#copy')
+  assert.match(await page.evaluate(()=>window.copiedText),/^npm install .*\.tgz\nnpx bloodwire doctor\nnpx bloodwire range$/)
+  await page.check('input[value=kit]')
+  await page.selectOption('#task','doctor')
+  await page.click('#copy')
+  assert.equal(await page.evaluate(()=>window.copiedText),'node cli.mjs doctor')
+  await page.selectOption('#task','game')
+  assert.match(await page.innerText('#commands'),/init my-game\nnode cli.mjs dev my-game/)
+  await page.click('#repeatTest')
+  assert.match(await page.innerText('#commands'),/soak --rooms 32 --players 4 --seconds 60 --cuts 6 --seed 17/)
+  await page.check('input[value=npm]')
+  await page.selectOption('#task','range')
+  await page.evaluate(()=>{history.replaceState(null,'',location.pathname);scrollTo(0,0)})
   for(const [width,height] of [[320,640],[390,844]]){
     await page.setViewportSize({width,height})
     await page.click('.actions a')
@@ -59,6 +86,10 @@ try {
   }
   await page.setViewportSize({width:1400,height:900})
   await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.locator('#pulseToggle').press('Space')
+  assert.equal(await page.getAttribute('#pulseToggle','aria-pressed'),'true')
+  assert.equal(await page.locator('.ticker').evaluate(e=>getComputedStyle(e).animationPlayState),'paused')
+  await page.locator('#pulseToggle').press('Space')
   await page.click('#beat')
   await page.waitForFunction(()=>parseInt(document.querySelector('#bpm').textContent)>100)
   await page.waitForSelector('#bits span')
@@ -74,6 +105,7 @@ try {
   await page.screenshot({path:resolve(folder,'packet.png')})
   await page.click('.packet')
   assert.match(await page.innerText('#decoded'),/Decoded #2/)
+  await audit(page,'packet')
   await page.locator('#moveX').press('Home')
   assert.equal(await page.innerText('#axesBytes'),'81 00')
   await page.check('#keyBit')
@@ -93,6 +125,11 @@ try {
   await page.keyboard.press('Escape')
   await page.click('#watch')
   await page.waitForFunction(()=>document.querySelector('video').currentTime>.1)
+  await page.evaluate(()=>{document.querySelector('video').textTracks[0].mode='showing'})
+  await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===11)
+  await page.click('#transcript summary')
+  assert.match(await page.innerText('#transcript'),/150 ms/)
+  await audit(page,'trailer')
   await page.keyboard.press('Escape')
   await page.waitForFunction(()=>document.querySelector('video').paused)
   await page.click('.port.unity')
@@ -101,9 +138,21 @@ try {
   assert.equal(await page.innerText('#peers'),'04 / 04 LINKS')
   assert.equal(await page.locator('#matrix button').count(),48)
   assert.match(await page.innerText('#traceInfo'),/192.*192/)
+  assert.equal(await page.locator('#matrix button[tabindex="0"]').count(),1)
+  const selected=page.locator('#matrix button[tabindex="0"]')
+  await selected.press('Home')
+  await selected.press('ArrowRight')
+  assert.equal(await page.locator('#matrix button').nth(1).getAttribute('aria-pressed'),'true')
+  await selected.press('End')
+  assert.ok((await selected.getAttribute('aria-label')).includes('Stress'))
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.closest('#matrix')===null),true)
   await page.click('#watchSoak')
   await page.waitForFunction(()=>document.querySelector('video').src.endsWith('/soak.mp4') &&
     document.querySelector('video').currentTime>.1)
+  await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===7)
+  await page.click('#transcript summary')
+  assert.match(await page.innerText('#transcript'),/380.4 ms/)
   await page.keyboard.press('Escape')
   await page.click('#worstTrace')
   await page.waitForFunction(()=>document.querySelector('#traceInfo').textContent.includes('380.4 ms'))
@@ -126,6 +175,8 @@ try {
   assert.equal(await page.locator('#rewind').textContent(),'Too old')
   await page.keyboard.press('Home')
   assert.equal(await page.locator('#current').textContent(),'hit')
+  await page.setViewportSize({width:1440,height:900})
+  await page.locator('#start').screenshot({path:resolve(folder,'setup1440.png')})
   await page.goto(url+'lab/')
   await page.evaluate(()=>document.fonts.ready)
   await page.waitForSelector('#score li')
@@ -138,6 +189,7 @@ try {
   assert.match(await page.innerText('#detail'),/players\[1\]\.score/)
   for(const width of [1440,1024,800,768,390,320]){
     await page.setViewportSize({width,height:900})
+    if([1440,320].includes(width))await audit(page,'lab '+width)
     const bad=await page.evaluate(()=>[...document.querySelectorAll('html,body, .console,.run, .pitch, .ports')].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.scrollWidth,e.clientWidth]))
     assert.deepEqual(bad,[],String(width)+'px overflow '+JSON.stringify(bad))
     if([1440,390].includes(width))await page.screenshot({path:resolve(folder,'site'+width+'.png')})

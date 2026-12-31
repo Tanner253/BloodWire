@@ -143,6 +143,99 @@ test('closing from the reconnecting callback cancels the watchdog and the pendin
   assert.equal(hub.stats().connections,2)
 })
 
+function clientState(game) {
+  return {status:game.status,hasLatest:!!game.latest,hasSample:!!game.sample(),
+    owner:game.owner,tools:game.tools,ping:game.ping,jitter:game.stats.jitter,pending:game.stats.pending}
+}
+const stopped={status:'offline',hasLatest:false,hasSample:false,owner:false,tools:false,ping:0,jitter:0,pending:0}
+
+test('explicit shutdown clears live state before notifying listeners and remains idempotent',async t=>{
+  const {hub,join}=await setup(t,arena,{allowTools:true})
+  const game=await join('',{move:arena.move})
+  const {id,room}=game
+  const member=hub.rooms.get(room).members.get(id)
+  member.ws.send(JSON.stringify({type:'pong',time:Date.now()-500}))
+  await waitFor(game,'frame',f=>f.players[0].ack>0)
+  assert.ok(game.owner && game.tools && game.sample() && game.ping>0)
+  const notifications=[]
+  game.on('status',()=>notifications.push(clientState(game)))
+  game.close()
+  game.close()
+  assert.deepEqual(notifications,[stopped])
+  assert.equal(game.id,id)
+  assert.equal(game.room,room)
+  assert.equal(game.action('dash'),false)
+  assert.equal(game.simulate({loss:10}),false)
+})
+
+test('a denied resume retires the previous frame and stops automatic retries',async t=>{
+  let allowed=true
+  const {hub,join}=await setup(t,arena,{allowTools:true,authorize:()=>allowed})
+  const player=await join(), observer=await join(player.room)
+  await waitFor(player,'frame',f=>f.players.length===2)
+  allowed=false
+  const states=[]
+  player.on('status',()=>states.push(clientState(player)))
+  const rejected=waitFor(player,'error')
+  hub.rooms.get(player.room).members.get(player.id).ws.terminate()
+  assert.match(await rejected,/denied/)
+  assert.deepEqual(states,[{...stopped,status:'reconnecting'},stopped])
+  assert.deepEqual(clientState(player),stopped)
+  const tick=observer.latest.tick
+  await waitFor(observer,'frame',f=>f.tick>tick+36)
+  assert.equal(hub.stats().authDenied,1)
+})
+
+test('expired seat gets fresh controls and current welcome metadata before online callbacks',async t=>{
+  const move=(p,i)=>{p.x+=i.x;p.buttons=i.buttons}
+  let joins=0
+  const {hub,join}=await setup(t,{spawn:()=>({x:0,buttons:0}),move},{
+    allowTools:true,graceMs:0,joinInfo:()=>({inviteHosts:['192.0.2.'+(++joins)]})
+  })
+  const player=await join('',{move})
+  const old=player.id
+  await join(player.room)
+  player.input(1,0,16)
+  await waitFor(player,'frame',f=>f.players[0].buttons===16)
+  let recovery
+  player.on('status',status=>{
+    if (status==='reconnecting') player.input(1,0,32)
+    if (status==='online') recovery={...clientState(player),host:new URL(player.inviteURL).hostname}
+  })
+  const online=waitFor(player,'status',s=>s==='online')
+  hub.rooms.get(player.room).members.get(old).ws.terminate()
+  await online
+  assert.notEqual(player.id,old)
+  const me=f=>f.players.find(p=>p.id===player.id)
+  const first=await waitFor(player,'frame',f=>me(f)?.ack>2)
+  assert.equal(me(first).buttons,0)
+  assert.equal(me(first).x,0)
+  assert.deepEqual(recovery,{...stopped,status:'online',tools:true,host:'192.0.2.3'})
+  player.input(-1,0,8)
+  await waitFor(player,'frame',f=>me(f)?.buttons===8 && me(f).x<0)
+})
+
+test('a failed first connection without automatic retry rejects on transport close',async t=>{
+  const {join}=await setup(t,arena,{allowOrigin:()=>false})
+  await assert.rejects(join('',{autoReconnect:false,timeoutMs:1500}),/closed before joining/i)
+})
+
+test('a failed HTTP upgrade retries once per failed transport, including during resume',async t=>{
+  let upgrades=0
+  const {hub,join}=await setup(t,arena,{allowOrigin:()=>++upgrades%2===0})
+  const player=await join('',{timeoutMs:1800})
+  const {id,room}=player
+  const first=await waitFor(player,'frame',f=>f.players[0].ack>0)
+  assert.equal(upgrades,2)
+  const online=waitFor(player,'status',s=>s==='online')
+  hub.rooms.get(room).members.get(id).ws.terminate()
+  await online
+  const next=await waitFor(player,'frame',f=>f.players[0].ack>first.players[0].ack)
+  assert.equal(upgrades,4)
+  assert.equal(next.players[0].id,id)
+  assert.equal(hub.stats().connections,2)
+})
+
 test('a throwing room cannot stop another match and denied joins create no room',async t=>{
   const faults=[]
   const {hub,join}=await setup(t,{move(){},action(){throw Error('game error')}},{
