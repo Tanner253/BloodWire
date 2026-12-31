@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090808">
+<title>BloodWire · Can a retry spend twice?</title>
+<meta name="description" content="Watch a crafting order survive a lost reply. Run the Blood decision logic in your browser and inspect ten server crashes over public WSS.">
+<link rel="canonical" href="https://www.bloodwire.dev/forge/">
+<meta property="og:title" content="One click. Two brews? · BloodWire">
+<meta property="og:image" content="https://www.bloodwire.dev/forge/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../mark.svg">
+<link rel="preload" href="../lab/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../restart/restart.css">
+<link rel="stylesheet" href="lab.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the demo</a>
+<header><a class="brand" href="../"><img src="../mark.svg" width="39" height="39" alt="">BLOODWIRE</a>
+<nav aria-label="Ember Forge"><a href="#retry">Try</a><a href="#runs">Runs</a><a href="#setup">Setup</a></nav></header>
+<main id="main">
+<section class="intro" aria-labelledby="title">
+ <div>
+  <p class="tag"><b>01</b> EMBER FORGE / ACTION RECEIPTS</p>
+  <h1 id="title">Brew once.<br><em>Retry safely.</em></h1>
+  <p>The server spends your ingredients and brews a potion. Your connection drops before the reply arrives. If you send that order again, will you pay twice?</p>
+  <pre class="line">await game.<strong>submit</strong>('brew')</pre>
+  <p>BloodWire recognizes a retry from the same player and returns the saved receipt. The game still decides whether you earned the item.</p>
+  <p class="guides"><a href="#retry">Try both outcomes ↓</a><a href="#setup">Run the SDK ↓</a></p>
+ </div>
+ <div class="film" id="film">
+  <div class="bar"><span>LOCAL TEST / SLOWED REPLAY</span><a href="forge.mp4" download>MP4 ↓</a></div>
+  <video controls preload="metadata" playsinline width="1440" height="1080" poster="poster.jpg" aria-label="Ember Forge reconnect test">
+   <source src="forge.mp4" type="video/mp4">
+   <track kind="captions" src="forge.vtt" srclang="en" label="English">
+  </video>
+  <details><summary>Film transcript</summary><p>One click. Two brews? The player clicks “Brew &amp; drop receipt.” The game server brews a potion. The connection closes before the reply arrives. The player rejoins and retries the same order. The server returns its saved receipt. Six moonleaf become four, three amber become two, and one potion appears. Two sends. One brew.</p></details>
+ </div>
+</section>
+<section id="retry" aria-labelledby="tryTitle">
+ <p class="tag"><b>02</b> IN YOUR BROWSER / BLOOD + WEBASSEMBLY</p>
+ <h2 id="tryTitle">Pick where <em>it breaks.</em></h2>
+ <p>One click and one retry. Compare sending a new order with resending the original order. This local experiment uses the Forge game rules and BloodWire’s compiled sequence check. No server connection is needed.</p>
+ <div id="choices" class="select" role="group" aria-label="When to disconnect">
+  <button data-cut="early" aria-pressed="false" disabled>Before the brew</button>
+  <button data-cut="late" aria-pressed="true" disabled>After the brew</button>
+ </div>
+ <div class="comparison">
+  <div class="board"><div class="bar"><span>NEW ORDER</span><code>game.action()</code></div><div class="inventory" id="plain"></div></div>
+  <div class="board"><div class="bar"><span>SAME ORDER</span><code>game.submit()</code></div><div class="inventory" id="confirmed"></div></div>
+ </div>
+ <p id="outcome" role="status">Loading the Blood core…</p>
+ <noscript>Enable JavaScript to compare orders and inspect individual runs.</noscript>
+</section>
+<section id="runs" aria-labelledby="runTitle">
+ <p class="tag"><b>03</b> PUBLIC WSS / SERVER PROCESS REPLACEMENT</p>
+ <div class="heading"><h2 id="runTitle">10 crashes.<br><em>0 extra brews.</em></h2><a href="runs.json" download>Download the results ↓</a></div>
+ <p>We withheld the first receipt after saving the potion, killed the Node process with SIGKILL and started another on the same disk. Two JS clients on one remote machine rejoined over public WSS. They agreed on the inventory in all ten runs.</p>
+ <div class="evidence">
+  <div><label for="run">Inspect a recorded run</label><select id="run" disabled></select>
+  <p id="log" role="status"></p></div>
+  <div id="readback" class="board"><div class="bar"><span>AUTHORITATIVE INVENTORY</span></div>
+   <table><caption class="sr">Inventory observed by both clients</caption><thead><tr><th scope="col">Item</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody id="items"></tbody></table>
+  </div>
+ </div>
+ <p class="note">Each run used a new match in the same temporary Vercel Sandbox in Virginia. The browser film above shows a separate local socket cut. The public tests used a hard process stop.</p>
+ <p class="guides"><a href="https://github.com/Tanner253/BloodWire/blob/main/tools/receipt-crash.mjs">Read the test harness ↗</a><a href="../restart/">See match recovery →</a></p>
+</section>
+<section id="setup" aria-labelledby="setupTitle">
+ <div><p class="tag"><b>04</b> LOCAL PLAYTEST / NODE 22.14+</p>
+  <h2 id="setupTitle">Break your <em>own game.</em></h2>
+  <p>Run these commands in a new folder. Open the printed URL and select “Brew &amp; drop receipt.” The button deliberately cuts a local WebSocket after the brew.</p>
+  <p>Already have a project? Set a list of player fields to keep in playtest.mjs. Run <code>npx bloodwire restart-test my-game</code> to check them across a server replacement.</p>
+  <p class="guides"><a href="https://github.com/Tanner253/BloodWire/blob/main/SUBMIT.md">API and limits ↗</a><a href="https://github.com/Tanner253/BloodWire/blob/main/RESTART-PROJECT.md">Test your game ↗</a></p>
+ </div>
+ <div class="snippet"><div class="bar"><span>TERMINAL / NPM</span><button id="copy" aria-live="polite">Copy commands</button></div>
+ <pre id="cmd">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.7.0/bloodwire-0.7.0.tgz
+npx bloodwire forge</pre>
+ <div class="bar"><span>ONE REQUEST PER PLAYER AT A TIME</span></div>
+ <pre>const receipt = await game.submit('brew')
+if (receipt.status === 'rejected') {
+  showInvalidRecipe()
+}</pre></div>
+</section>
+</main>
+<footer><a href="../">← BloodWire</a><a href="https://github.com/Tanner253/BloodWire/tree/main/examples/forge">Example source ↗</a></footer>
+</body>
+</html>

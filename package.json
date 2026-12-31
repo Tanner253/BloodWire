@@ -1,6 +1,6 @@
 {
   "name": "bloodwire",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,7 @@
     "soak": "node cli.mjs soak",
     "test:lifecycle": "node tools/lifecycle.mjs",
     "range": "node cli.mjs range",
+    "test:forge": "node tools/forge-check.mjs",
     "test:range": "node tools/range-check.mjs",
     "test:distribution": "node tools/distribution-check.mjs",
     "test:site": "node tools/site.mjs --check && node tools/site-check.mjs && node tools/lab-a11y.mjs"

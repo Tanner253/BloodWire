@@ -1,0 +1,387 @@
+{
+  "dateUTC": "2026-12-31",
+  "transport": "Two JS SDK clients on one Windows machine over public WSS to a temporary 1-vCPU Linux Vercel Sandbox in iad1. Same disk across each pair of processes.",
+  "method": "tools/receipt-crash.mjs. Withhold first receipt after checkpoint and send SIGKILL. Restart, replay receipt and verify inventory on both clients. Event times are milliseconds since starting the client run.",
+  "trials": [
+    {
+      "trial": 1,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 1058.1,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1898,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 39,
+            "status": "processed"
+          },
+          {
+            "ms": 1898.2,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 857 0",
+        "SIGKILL 857 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":39,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 866 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 2,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 1026.1,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1840.8,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 38,
+            "status": "processed"
+          },
+          {
+            "ms": 1841.1,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 888 0",
+        "SIGKILL 888 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":38,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 897 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 3,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 984.2,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1792.3,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 38,
+            "status": "processed"
+          },
+          {
+            "ms": 1792.4,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 919 0",
+        "SIGKILL 919 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":38,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 928 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 4,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 997.5,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1831.4,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 38,
+            "status": "processed"
+          },
+          {
+            "ms": 1831.7,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 950 0",
+        "SIGKILL 950 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":38,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 959 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 5,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 1026.6,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1898.6,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 38,
+            "status": "processed"
+          },
+          {
+            "ms": 1898.7,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 981 0",
+        "SIGKILL 981 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":38,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 990 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 6,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 958.5,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1761,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 36,
+            "status": "processed"
+          },
+          {
+            "ms": 1761.1,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 1012 0",
+        "SIGKILL 1012 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":36,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 1021 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 7,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 1024.4,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1868.9,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 39,
+            "status": "processed"
+          },
+          {
+            "ms": 1869,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 1043 0",
+        "SIGKILL 1043 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":39,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 1052 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 8,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 939.5,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1757.5,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 35,
+            "status": "processed"
+          },
+          {
+            "ms": 1757.7,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 1074 0",
+        "SIGKILL 1074 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":35,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 1083 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 9,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 900.6,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1698.8,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 35,
+            "status": "processed"
+          },
+          {
+            "ms": 1698.8,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 1105 0",
+        "SIGKILL 1105 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":35,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 1114 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    },
+    {
+      "trial": 10,
+      "client": {
+        "transport": "wss",
+        "clients": 2,
+        "disconnects": 2,
+        "rejoined": 2,
+        "events": [
+          {
+            "ms": 958.9,
+            "state": "before",
+            "leaves": 6,
+            "amber": 3,
+            "potions": 0
+          },
+          {
+            "ms": 1793.3,
+            "state": "receipt",
+            "seq": 1,
+            "tick": 35,
+            "status": "processed"
+          },
+          {
+            "ms": 1793.4,
+            "state": "both verified",
+            "leaves": 4,
+            "amber": 2,
+            "potions": 1
+          }
+        ]
+      },
+      "hostLog": [
+        "READY A 1136 0",
+        "SIGKILL 1136 {\"phase\":\"withheld\",\"runs\":1,\"seq\":1,\"tick\":35,\"bag\":{\"leaves\":4,\"amber\":2,\"potions\":1}}",
+        "READY B 1145 2",
+        "PASS {\"phase\":\"verified\",\"runs\":0,\"receiptReplays\":1,\"submitsProcessed\":0,\"recoveryFailed\":0}"
+      ]
+    }
+  ]
+}

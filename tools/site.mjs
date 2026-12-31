@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import {join,resolve,dirname} from 'node:path'
 const root=resolve(import.meta.dirname,'..')
 const assets={
+  'examples/forge/game.mjs':'../../forge/rules.js',
   'verification/sweep.json':'../../sweep.json',
   'verification/soak.json':'../../soak.json',
   ...Object.fromEntries(['draw.js','range.js','range.css','ridge.png','rules.js'].map(name=>['examples/range/public/'+name,'../../range/'+name])),

@@ -1,8 +1,12 @@
-# Verify BloodWire 0.6.0
+# Verify BloodWire 0.7.0
 
 Run these checks from the [BloodWire source root](https://github.com/Tanner253/BloodWire/tree/main) or the extracted DevKit with Node.js 22.14 or newer. Run `npm ci` in a fresh checkout. The Windows DevKit includes `ws` and the compiled Blood core. Install development dependencies with `npm ci` before the browser, TypeScript or cross-engine checks.
 
 The [BloodWire site](https://www.bloodwire.dev/) introduces the examples. The checks below run locally.
+
+## Lose a crafting receipt
+
+Run `node tools/receipt-crash.mjs` to stop a temporary server between its disk commit and receipt delivery. Run `node cli.mjs restart-test examples/forge --json` for a [project-specific restart test](RESTART-PROJECT.md). After installing development dependencies, `npm run test:forge` checks the [browser example](SUBMIT.md), keyboard notes and mobile layout.
 
 ## Replace a live game process
 

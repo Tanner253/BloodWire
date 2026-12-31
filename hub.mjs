@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
 import { readFileSync } from 'node:fs'
 import { makeCore } from './web/core.js'
@@ -100,6 +100,7 @@ export function createHub(server, {
   const sockets = new WebSocketServer({noServer:true, maxPayload:4096, perMessageDeflate:false})
   const started = performance.now()
   const totals = {
+    submitsProcessed:0, submitsRejected:0, receiptReplays:0, submitConflicts:0,
     connections:0, rejected:0, authDenied:0, malformed:0, rateLimited:0,
     backpressureDrops:0, staleDrops:0, queueDrops:0, frames:0, bytesIn:0, bytesOut:0, faults:0,
   }
@@ -282,10 +283,59 @@ export function createHub(server, {
     })
     for (const item of ready) if (m.ws?.readyState === WebSocket.OPEN) item.apply()
   }
+  // The receipt belongs to the seat, not the socket. Record the result and
+  // gameplay in one image before exposing either. A retry bypasses both
+  // hooks, including validation against inventory that may have changed.
+  const dropReceipt = new WeakSet()
+  function submit(ws,r,m,msg,paused) {
+    const {seq,key,name,data} = msg
+    if (!sequence(seq) || typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key) ||
+        typeof name !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/.test(name) ||
+        data === undefined || Buffer.byteLength(JSON.stringify(data)) > 2048) {
+      totals.malformed++
+      return
+    }
+    const previous = m.receipt
+    const fingerprint = createHash('sha256').update(JSON.stringify([name,data])).digest('hex')
+    const same = previous?.key === key && previous.fingerprint === fingerprint
+    const decision = core.submission(previous?.seq ?? 0,seq,same)
+    if (decision===0) {
+      totals.submitConflicts++
+      send(ws,{type:'receipt',seq,key,tick:r.tick,status:'conflict'})
+      return
+    }
+    if (decision===1) {
+      if (paused) return
+      let accepted = true
+      if (r.game.validateAction) {
+        try { accepted = sync(r.game.validateAction(name,data)) === true }
+        catch { accepted = false }
+      }
+      if (accepted) {
+        sync(r.game.action(m.id,name,data,r.tick,r.members))
+        totals.submitsProcessed++
+      } else totals.submitsRejected++
+      m.receipt = {seq,key,fingerprint,tick:r.tick,status:accepted?'processed':'rejected'}
+    } else totals.receiptReplays++
+    const {tick,status} = m.receipt
+    const reply = () => {
+      if (m.ws !== ws || rooms.get(r.id) !== r) return
+      if (dropReceipt.delete(ws)) finish(ws,4001)
+      else send(ws,{type:'receipt',seq,key,tick,status})
+    }
+    if (restart) publish.push(reply)
+    else reply()
+  }
   function message(ws,r,m,msg) {
     const malformed = () => { totals.malformed++ }
     const valid = () => m.ws === ws && r.members.has(m.id)
-    if (restart && msg.type!=='ping' && [...r.members.values()].some(p=>p.waiting)) return
+    const paused = !!restart && [...r.members.values()].some(p=>p.waiting)
+    if (msg.type==='submit' && r.game.supportsSubmit) return submit(ws,r,m,msg,paused)
+    if (paused && msg.type!=='ping') return
+    if (msg.type==='dropReceipt' && allowTools && r.game.supportsSubmit) {
+      dropReceipt.add(ws)
+      return
+    }
     if (msg.type === 'ping') {
       const time = msg.time
       if (!Number.isFinite(time)) return malformed()
@@ -471,7 +521,8 @@ export function createHub(server, {
         if (restart.stats.recoveryFailed) return
       }
       send(ws,{...extra,type:'welcome',id:m.id,room:r.id,token:m.token,owner:r.owner===m.id,
-        network:r.network,capacity,tickHz:60,snapshotHz,tools:allowTools,binaryInput:!r.game.sync,seq:m.seq,update:m.update || 0})
+        network:r.network,capacity,tickHz:60,snapshotHz,tools:allowTools,binaryInput:!r.game.sync,seq:m.seq,update:m.update || 0,
+        submitSeq:r.game.supportsSubmit ? m.receipt?.seq ?? 0 : undefined})
     }
 
     ws.on('message',(buf,binary) => {
@@ -505,7 +556,7 @@ export function createHub(server, {
         return
       }
       if (rooms.get(r.id) !== r || m.ws !== ws) return
-      if (msg.type === 'action' && ++actions > 30) { totals.rateLimited++; return }
+      if ((msg.type === 'action' || msg.type === 'submit') && ++actions > 30) { totals.rateLimited++; return }
       try { message(ws,r,m,msg) } catch (error) { dispose(r,error) }
     })
 

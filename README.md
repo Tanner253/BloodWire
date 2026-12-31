@@ -4,9 +4,15 @@
 
 **Open-source multiplayer netcode for small games.** Check a shot against the tick a player saw, restore a seat after a disconnect and test both on your laptop. Bring your existing JavaScript game server or start a room with clients in Unity, Godot, the browser and native Blood.
 
-[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.6.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
+[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.7.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
 
-**0.6.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+**0.7.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+
+## Retry a craft without spending twice
+
+[Watch Ember Forge](https://www.bloodwire.dev/forge/) · [Action receipts](SUBMIT.md) · [Run the restart test on your own game](RESTART-PROJECT.md)
+
+Run `npx bloodwire forge` after SDK installation or `node cli.mjs forge` in the kit. Select **Brew & drop receipt**. The server crafts a potion and cuts the connection before replying. The JS client retries the same order. The server returns the saved receipt without crafting again.
 
 ## Restart a server mid-match
 

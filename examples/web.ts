@@ -54,6 +54,9 @@ export async function connectArena(
   return {
     game, update,
     dash: () => game.action('dash'),
+    // Await this receipt before submitting another restart. A processed
+    // request still needs a winning round for Spark Rush to reset the arena.
+    restartRound: () => game.submit('again', {}, { timeoutMs: 10000 }),
     dispose() {
       game.close()
       for (const mesh of meshes.values()) mesh.removeFromParent()

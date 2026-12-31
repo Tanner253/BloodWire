@@ -65,6 +65,7 @@ export function attachGame(server, definition, options = {}) {
         return {world, players:players(members), tick, dt, room, emit}
       }
       return {
+        supportsSubmit: typeof definition.action === 'function' && typeof rules.action === 'function',
         join(info) {
           spawn(info)
           seeds.set(info.id, info)

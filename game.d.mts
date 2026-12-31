@@ -95,6 +95,11 @@ export interface HubStats {
   reserved: number
   queued: number
   bufferedBytes: number
+  /** Counts of confirmed actions and retries since this host started. */
+  submitsProcessed: number
+  submitsRejected: number
+  receiptReplays: number
+  submitConflicts: number
   connections: number
   rejected: number
   authDenied: number

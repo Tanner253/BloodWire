@@ -1,0 +1,24 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.600
+[Music] One click. Two brews?
+
+00:00:02.600 --> 00:00:05.600
+Local replay, slowed down.
+Brew a potion and drop the receipt.
+
+00:00:05.600 --> 00:00:08.800
+[Impact] The server brewed it. The connection
+closed before the receipt arrived.
+
+00:00:08.800 --> 00:00:12.200
+Rejoined. The same order was retried.
+The server returned its saved receipt.
+
+00:00:12.200 --> 00:00:15.800
+Moonleaf 6 to 4. Amber 3 to 2.
+Potions 0 to 1.
+
+00:00:15.800 --> 00:00:20.000
+2 sends. 1 brew. After installing the SDK,
+run npx bloodwire forge.

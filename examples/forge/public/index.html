@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100e10">
+<title>Ember Forge · BloodWire</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="forge.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 0C19 8 28 13 28 21a12 12 0 1 1-24 0C4 13 13 8 16 0Z"/><path d="M6 19h6l2-5 4 10 2-5h6" fill="none" stroke="#130f10" stroke-width="2"/></svg> BloodWire</div>
+  <div id="network" role="status">Connecting</div>
+</header>
+<main>
+  <section class="bench" aria-label="Crafting bench">
+    <canvas id="art" role="img" width="1200" height="840" aria-label="A glowing potion between moonleaf and amber crystals on a wooden bench"></canvas>
+    <table>
+      <caption>Server inventory</caption>
+      <thead><tr><th scope="col">Moonleaf</th><th scope="col">Amber</th><th scope="col">Potions</th></tr></thead>
+      <tbody><tr><td id="leaves">–</td><td id="amber">–</td><td id="potions">–</td></tr></tbody>
+    </table>
+  </section>
+  <section class="order" aria-labelledby="title">
+    <p class="tag">Alchemy workshop</p>
+    <h1 id="title">Ember <em>Forge</em></h1>
+    <p class="recipe">2 moonleaf <b>+</b> 1 amber <b>→</b> 1 potion</p>
+    <p id="explain">Cut the connection after the server brews, before the receipt arrives. When you rejoin, check how many potions you got.</p>
+    <div class="controls">
+      <button id="drop" aria-disabled="true" aria-describedby="explain">Brew &amp; drop receipt</button>
+      <button id="brew" aria-disabled="true">Brew normally</button>
+    </div>
+    <div class="ledger" role="status" aria-atomic="true">
+      <h2 id="status">Waiting for the server</h2>
+      <p id="detail">Your inventory will appear when you join.</p>
+      <p id="receipt"></p>
+    </div>
+  </section>
+</main>
+<footer><span id="room">BloodWire · Forge</span><span id="hint" hidden>F9 · Pin a note</span></footer>
+<p role="status" id="note"></p>
+<noscript>Enable JavaScript to connect to this game.</noscript>
+<script type="module" src="forge.js"></script>
+</body>
+</html>

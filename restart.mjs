@@ -21,7 +21,11 @@ export function openRestart(config,{rooms,createRoom,permits,ticketGate,capacity
     for(const r of rooms.values()){
       const members=[]
       for(const m of r.members.values()){
+        // Hosts before 0.7 must refuse a checkpoint carrying receipts.
+        // Otherwise a downgrade could discard deduplication history.
+        if(m.receipt) data.format=2
         members.push({id:m.id,index:m.index,name:m.name,token:m.token,seq:m.seq,
+          ...(m.receipt ? {receipt:m.receipt} : {}),
           until:m.ws ? null : wall+Math.max(0,Math.ceil(m.expires-start)),
           waiting:!!m.ws || !!m.waiting,
           permit:ticketGate ? permits.get(m).checkpoint() : null})
@@ -35,7 +39,7 @@ export function openRestart(config,{rooms,createRoom,permits,ticketGate,capacity
   }
   function restore(image){
     const {data}=image
-    requireState(data?.format===1 && data.capacity===capacity && !!data.tickets===!!ticketGate &&
+    requireState((data?.format===1 || data?.format===2) && data.capacity===capacity && !!data.tickets===!!ticketGate &&
       Array.isArray(data.rooms) && data.rooms.length<=maxRooms)
     if(ticketGate)ticketGate.restoreSpent(data.tickets)
     const now=performance.now(),wall=Date.now()
@@ -58,6 +62,16 @@ export function openRestart(config,{rooms,createRoom,permits,ticketGate,capacity
         const expires=now+(m.until===null ? rejoinMs : Math.max(0,Math.min(120000,m.until-wall)))
         const member={id:m.id,index:m.index,name:m.name,seq:m.seq,token:m.token,
           bot:false,x:0,y:0,buttons:0,ws:null,applied:r.tick,expires,queue:[],lastFrame:-1,waiting:m.waiting}
+        if(Object.hasOwn(m,'receipt')){
+          const receipt=m.receipt
+          requireState(data.format===2 && r.game.supportsSubmit && receipt &&
+            natural(receipt.seq) && receipt.seq>0 && receipt.seq<=0xffffffff &&
+            natural(receipt.tick) && receipt.tick<=row.tick &&
+            ['processed','rejected'].includes(receipt.status) &&
+            typeof receipt.key==='string' && /^[a-f0-9]{32}$/.test(receipt.key) &&
+            typeof receipt.fingerprint==='string' && /^[a-f0-9]{64}$/.test(receipt.fingerprint))
+          member.receipt=receipt
+        }
         if(ticketGate)permits.set(member,ticketGate.restore(m.permit))
         r.members.set(m.id,member)
         stats.restoredSeats++

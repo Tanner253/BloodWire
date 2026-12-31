@@ -65,6 +65,28 @@ pub fn accept(last: u32, seq: u32) -> bool {
     ordered(last, seq)
 }
 
+// Per-seat command sequence, independent of motion. Retries carry a stable
+// request key and payload. The host checks both before allowing a replay.
+// 0 = conflict, 1 = run the action, 2 = return the prior receipt.
+@export("bw_submission")
+pub fn submission(last: u32, seq: u32, same_request: bool) -> u32 {
+    if ordered(last, seq) { return 1u32 }
+    if seq != 0u32 && seq == last && same_request { return 2u32 }
+    0u32
+}
+
+test "submission retries cannot run a command a second time" {
+    assert submission(0, 0, true) == 0
+    assert submission(0, 1, false) == 1
+    assert submission(9, 9, true) == 2
+    assert submission(9, 9, false) == 0
+    assert submission(9, 8, true) == 0
+    assert submission(9, 11, false) == 1
+    assert submission(1, 4098, false) == 0
+    assert submission(0xffffffff, 1, false) == 0
+    assert submission(0xffffffff, 0xffffffff, true) == 2
+}
+
 @export("bw_drive")
 pub fn drive(mut body: Body, x: f64, y: f64, age: u32) {
     if !active(age, 30u32) { step(mut body, 0.0, 0.0) }

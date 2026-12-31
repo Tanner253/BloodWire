@@ -23,6 +23,8 @@ nav.addEventListener('click',event=>{
 menuState(false)
 const installCommand=$('commands').textContent.split('\n')[0]
 const tasks={
+  forge:[['forge'],'Open the printed URL. Select “Brew & drop receipt”. Your inventory should gain one potion across the disconnect and retry.'],
+  project:[['restart-test my-game'],'Use a trusted existing project with game.mjs and a playtest.mjs keep list. Two real clients compare your chosen fields before and after a hard restart.'],
   restart:[['restart-test'],'Look for PASS and 2/2 seats. Two local clients score, the server process dies, and a new one must restore both players and accept new movement.'],
   doctor:[[], 'Look for “Ready for local multiplayer.” Two local clients must agree on a point and a reconnect. A failure includes a suggested fix.'],
   game:[['init my-game','dev my-game'],'The new my-game folder contains your editable starter. Open the local URL and choose “Open player 2”. Press Space in the first window. Both players should see one point.'],

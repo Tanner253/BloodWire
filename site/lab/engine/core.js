@@ -31,6 +31,10 @@ export function makeCore(bytes) {
   }
   return {
     accept: w.bw_accept, channel: w.bw_channel,
+    submission(last, seq, sameRequest) {
+      if (!tick(last) || !tick(seq)) return 0
+      return w.bw_submission(last, seq, sameRequest === true ? 1 : 0)
+    },
     ordered(last, seq) {
       return tick(last) && tick(seq) && !!w.bw_accept(last, seq)
     },

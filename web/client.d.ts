@@ -49,6 +49,23 @@ export interface GameEvent {
   data: Json
 }
 
+export interface SubmitReceipt {
+  /** Per-seat action sequence, independent of movement acknowledgements. */
+  readonly seq: number
+  readonly tick: number
+  /** Processed means the action hook ran. Check game state for the gameplay outcome. */
+  readonly status: 'processed' | 'rejected'
+}
+
+export interface SubmitOptions {
+  /** Total deadline including reconnection time. Defaults to 10000 ms. */
+  timeoutMs?: number
+}
+
+/** BUSY means a submission is pending. UNAVAILABLE means no request was sent.
+ * UNKNOWN means the server may have run the hook. Inspect game state before retrying. */
+export type SubmitErrorCode = 'BUSY' | 'UNAVAILABLE' | 'UNKNOWN'
+
 export interface ClientEvents<State extends object, World extends object> {
   status: Status
   frame: Frame<State, World>
@@ -103,6 +120,11 @@ export interface GameClient<State extends object = object, World extends object 
   /** Held until changed or disconnected. Calls while disconnected are ignored. */
   input(x: number, y: number, buttons?: number): void
   action(name: string, data?: Json): boolean
+  /** Submit up to 2 KiB of JSON. Retries on the same seat until a receipt or deadline.
+   * One submission at a time. Delivery errors have a code of type SubmitErrorCode. */
+  submit(name: string, data?: Json, options?: SubmitOptions): Promise<SubmitReceipt>
+  /** Development only. Disconnect before the next submission's receipt to exercise automatic recovery. */
+  interruptReceipt(): boolean
   /** Test automatic reconnection in development. Only interrupts this client. */
   interrupt(): boolean
   simulate(network?: Partial<Network>): boolean

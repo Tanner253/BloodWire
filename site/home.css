@@ -46,6 +46,10 @@ em{color:var(--red);font-style:normal}
 .restartLink{display:inline-flex;align-items:center;gap:9px;margin-top:22px;color:#fff1dd;font-size:clamp(12px,1.02vw,15px);padding-block:6px}
 .restartLink span{border:1px solid #883832;padding:3px 6px;font:700 11px monospace;letter-spacing:.08em}
 .restartLink span,.restartLink b,.restartLink:hover{color:#ff7669}
+.forgeFilm{display:block;border:1px solid var(--line);background:#110e0d}
+.forgeFilm img{display:block;width:100%;height:auto}
+.forgeFilm span{display:block;border-top:1px solid var(--line);padding:13px 18px;color:#ff8072;font-size:14px}
+.forgeFilm:hover{border-color:#ff8072}
 .pitch p,.chapter p{max-width:48ch;line-height:1.6;font-size:clamp(16px,1.21vw,19px);color:#d0c3b8}
 .actions{gap:28px;margin-top:34px;font-size:15px}
 .primary{display:inline-flex;justify-content:space-between;background:var(--red);padding:13px 21px;gap:30px;font-weight:700;color:#0a0706;box-shadow:inset 0 0 0 1px #ff786644}

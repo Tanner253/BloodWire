@@ -2,7 +2,11 @@
 
 BloodWire 0.6 adds opt-in recovery for an authoritative Node game. Use it when a short pause is acceptable and you can replace one process at the same address with the same private disk. Rooms run in memory by default.
 
+Use [confirmed submissions](SUBMIT.md) to bind one pending action receipt to a recovered seat. The saved result prevents a retry from applying the same action twice. Hosts running 0.6 refuse checkpoints containing receipts. Drain before downgrading.
+
 ## Prove it locally
+
+Run [`npx bloodwire restart-test my-game`](RESTART-PROJECT.md) to check your own rules and retained fields. The commands below use the bundled game.
 
 After installing the [SDK](INTEGRATION.md), run the following in your project. In the extracted DevKit or a checkout, replace `npx bloodwire` with `node cli.mjs`.
 

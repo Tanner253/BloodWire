@@ -49,6 +49,9 @@ try{
   node(project,cli,'init','my-game')
   verify(project,cli,'my-game')
   node(project,cli,'playtest','my-game')
+  const result=JSON.parse(node(project,cli,'restart-test','my-game','--json'))
+  assert.ok(result.ok && result.phases.after.values.score===1)
+  node(project,cli,'restart-test',join(project,'node_modules/bloodwire/examples/forge'),'--graceful')
   console.log('PASS · clean npm install, doctor, init and generated game playtest')
 }finally{
   if(dirname(scratch)===parent && basename(scratch).startsWith('bloodwire-check-'))

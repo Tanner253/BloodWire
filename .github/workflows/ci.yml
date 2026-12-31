@@ -21,6 +21,8 @@ jobs:
       - run: npm run test:types
       - run: node cli.mjs restart-test
       - run: node cli.mjs restart-test --graceful
+      - run: node tools/receipt-crash.mjs
+      - run: node cli.mjs restart-test examples/forge --json
       - name: Diagnose the installation and prove a reconnect
         run: node cli.mjs doctor template --json
       - run: node tools/input-size.mjs
@@ -33,6 +35,7 @@ jobs:
         run: |
           npm run test:distribution
           npm run test:site
+          npm run test:forge
           npm run test:range
           node cli.mjs sweep template --profile wifi --players 2 --seeds 17 --junit .cache/sweep.xml
           npm run test:devkit

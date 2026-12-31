@@ -31,11 +31,11 @@
 <main id="main" tabindex="-1">
 <section class="hero wrap">
  <div class="pitch">
-  <div class="slug"><span>v0.6.0 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
+  <div class="slug"><span>v0.7.0 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
   <h1>Netcode<br>with a <em>pulse.</em></h1>
   <p>BloodWire gives your game server-side hit detection, automatic reconnects and a way to test both under bad network conditions.</p>
   <div class="actions"><a class="primary" href="#range">Play the demo <b>↓</b></a><button id="watch" aria-haspopup="dialog"><span>▶</span> Watch trailer</button></div>
-  <a class="restartLink" href="restart/"><span>NEW</span> Watch a server die mid-match <b aria-hidden="true">↗</b></a>
+  <a class="restartLink" href="forge/"><span>NEW</span> One click. Two potions? <b aria-hidden="true">↗</b></a>
  </div>
  <div class="organ">
   <button type="button" id="pulseToggle" aria-pressed="false" aria-label="Pause heart and ticker" title="Pause heart and ticker"><span aria-hidden="true">Ⅱ</span></button>
@@ -100,8 +100,19 @@
   </div>
  </div>
 </section>
+<section id="forge" class="wrap chapter">
+ <div class="slug"><span>03</span> EMBER FORGE &nbsp;/&nbsp; ACTION RECEIPTS</div>
+ <div class="story">
+  <div><h2>One potion.<br><em>Two requests.</em></h2>
+   <p>A player brews a potion. The server saves it, then dies before the reply arrives. Should the client try again?</p>
+   <p>In 10 public internet tests, the replacement returned the saved receipt. Both players saw one potion and one set of ingredients spent.</p>
+   <a class="link" href="forge/">Try the retry logic and inspect the runs →</a>
+  </div>
+  <a class="forgeFilm" href="forge/#film"><img src="forge/poster.jpg" loading="lazy" alt="Ember Forge potion demo" width="1440" height="1080"><span>▶ Watch the test &nbsp; / &nbsp; 00:20</span></a>
+ </div>
+</section>
 <section id="checks" class="wrap chapter">
- <div class="slug"><span>03</span> FIELD TESTS &nbsp;/&nbsp; NETWORK FAULTS</div>
+ <div class="slug"><span>04</span> FIELD TESTS &nbsp;/&nbsp; NETWORK FAULTS</div>
  <div class="story">
   <div><h2>Drop a player.<br><em>Keep the loot.</em></h2>
    <p>Two windows can show a game working. A repeatable test can tell you which release broke it.</p>
@@ -118,7 +129,7 @@
  </div>
 </section>
 <section class="wrap chapter">
- <div class="slug"><span>04</span> SERVER AUTHORITY &nbsp;/&nbsp; HIT REGISTRATION</div>
+ <div class="slug"><span>05</span> SERVER AUTHORITY &nbsp;/&nbsp; HIT REGISTRATION</div>
  <div class="story">
  <div><h2>Nine ticks<br><em>earlier.</em></h2>
  <p>At 60 Hz, a 150 ms delay moves the target nine ticks ahead. Keep a short history of hitboxes on the server. Check the shot against the tick the shooter saw.</p>
@@ -140,7 +151,7 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
  </div>
 </section>
 <section class="wrap chapter" id="start">
- <div class="slug"><span>05</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
+ <div class="slug"><span>06</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
  <h2>Run your <em>first match.</em></h2>
  <p>Choose a task and an install method. You need Node.js 22.14 or newer. Everything below runs on your machine.</p>
  <div class="start">
@@ -148,6 +159,8 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
    <label for="task">What do you want to try?</label>
    <select id="task">
     <option value="range">Fire a shot with two players</option>
+    <option value="forge">Retry a lost crafting request</option>
+    <option value="project">Restart my own game in a test</option>
     <option value="restart">Restart a server mid-match</option>
     <option value="doctor">Check my installation</option>
     <option value="game">Make an editable game</option>
@@ -157,13 +170,13 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
     <label><input type="radio" name="setup" value="npm" checked> npm</label>
     <label><input type="radio" name="setup" value="kit"> Windows ZIP</label>
    </fieldset>
-   <a class="primary" id="devkit" href="https://github.com/Tanner253/BloodWire/releases/download/v0.6.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a>
+   <a class="primary" id="devkit" href="https://github.com/Tanner253/BloodWire/releases/download/v0.7.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a>
    <p id="kitInfo">Prefer the ZIP? Extract it and run <code>node cli.mjs doctor</code> in the BloodWire folder.</p>
   </div>
   <div>
    <div class="rail"><span id="setupTitle">TERMINAL / NPM</span><button id="copy" aria-live="polite">Copy commands</button></div>
    <p id="setupWhere">In a new project folder, run each line in order.</p>
-   <pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.6.0/bloodwire-0.6.0.tgz
+   <pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.7.0/bloodwire-0.7.0.tgz
 npx bloodwire doctor
 npx bloodwire range</pre>
    <div id="expected" role="status" aria-atomic="true">After “Ready for local multiplayer”, open the server URL. Choose “Open second player” and fire a test shot. Both windows should show the updated score.</div>
@@ -171,12 +184,12 @@ npx bloodwire range</pre>
   </div>
  </div>
  <details><summary>Can I use just hit registration?</summary><p>Yes. Import <code>bloodwire/rewind</code> on an existing JavaScript server. Pass the compiled Blood core and supply your own history of spheres or circles. You keep your transport, gameplay and renderer.</p></details>
- <details><summary>What can I ship with this version?</summary><p>0.6 is a public alpha for small games and invited playtests. Enable <a class="link" href="restart/">match recovery</a> to resume from the last saved state after a compatible restart on the same disk. Clients need their original credentials. Unsaved inputs can be lost. Bring your own identity service, durable player accounts and production load tests.</p></details>
+ <details><summary>What can I ship with this version?</summary><p>0.7 is a public alpha for small games and invited playtests. Enable <a class="link" href="restart/">match recovery</a> to resume from the last saved state after a compatible restart on the same disk. Clients need their original credentials. Unsaved inputs can be lost. Bring your own identity service, durable player accounts and production load tests.</p></details>
  <details><summary>Can I test reconnects in CI?</summary><p>Run <code>node cli.mjs sweep template</code> in the DevKit. With npm, use <code>npx bloodwire init arena</code> and <code>npx bloodwire sweep arena</code>. Change the example’s playtest to earn an item in your game, break the connection and verify what every client sees. <a class="link" href="lab/#playtest">See a failing test →</a></p></details>
- <details><summary>What runs in Blood?</summary><p>Input packing, movement timing and ray intersections run in the shared Blood core. Node handles rooms, networking and game rules. The native Blood pilot uses plaintext local WebSockets. Unity, Godot and web clients can also connect over WSS.</p></details>
+ <details><summary>What runs in Blood?</summary><p>Input packing, action sequencing, movement timing and ray intersections run in the shared Blood core. Node handles rooms, networking and game rules. The native Blood pilot uses plaintext local WebSockets. Unity, Godot and web clients can also connect over WSS.</p></details>
 </section>
 </main>
-<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.6.0">Release notes ↗</a></footer>
+<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.7.0">Release notes ↗</a></footer>
 <dialog id="inputLab" aria-labelledby="labTitle">
  <div class="rail"><span>BLOOD / WASM</span><form method="dialog"><button>Close ✕</button></form></div>
  <h2 id="labTitle">Your <em>12 bytes.</em></h2>

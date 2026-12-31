@@ -29,19 +29,21 @@ const shared = [
   'cli.mjs', 'game.mjs', 'game.d.mts', 'hub.mjs', 'restart.mjs', 'recovery-store.mjs', 'dev.mjs', 'host.mjs', 'tickets.mjs', 'tickets.d.mts',
   'web/client.js', 'web/client.d.ts', 'web/wire.js', 'web/presence.js', 'web/presence.d.ts',
   'web/core.js', 'web/pins.js', 'web/wirecore.wasm', 'web/rewind.js', 'web/rewind.d.ts',
-  'tools/restart-check.mjs', 'tools/restart-host.mjs', 'tools/input-size.mjs', 'tools/bench.mjs', 'tools/doctor.mjs', 'tools/playtest.mjs', 'tools/sweep.mjs', 'tools/soak.mjs',
+  'tools/restart-project.mjs', 'tools/restart-check.mjs', 'tools/restart-host.mjs', 'tools/input-size.mjs', 'tools/bench.mjs', 'tools/doctor.mjs', 'tools/playtest.mjs', 'tools/sweep.mjs', 'tools/soak.mjs',
   'tools/presence.mjs', 'tools/pin-api.mjs', 'tools/pins.mjs',
   'template/README.md', 'template/game.mjs', 'template/playtest.mjs',
   'template/public/index.html', 'template/public/style.css', 'template/public/art.js',
   'template/public/main.js', 'template/public/move.js',
   'examples/web.ts', 'examples/coins/game.mjs', 'examples/coins/playtest.mjs',
   'examples/coins/buggy/game.mjs', 'examples/coins/buggy/playtest.mjs',
+  ...['game.mjs','playtest.mjs','public/forge.js','public/forge.css','public/index.html','tools/pins.mjs']
+    .map(name=>'examples/forge/'+name),
   'examples/range/game.mjs',
   ...['draw.js','index.html','range.css','range.js','ridge.png','rules.js']
     .map(name => 'examples/range/public/' + name),
   'replay/README.md', 'replay/index.mjs', 'replay/record.mjs', 'replay/format.mjs',
   'replay/browser.mjs', 'replay/demo.mjs', 'replay/spark-rush.bwr',
-  'RESTART.md', 'BENCH.md', 'DOCTOR.md', 'INTEGRATION.md', 'REWIND.md', 'SWEEP.md', 'SOAK.md', 'TICKETS.md',
+  'SUBMIT.md', 'RESTART-PROJECT.md', 'RESTART.md', 'BENCH.md', 'DOCTOR.md', 'INTEGRATION.md', 'REWIND.md', 'SWEEP.md', 'SOAK.md', 'TICKETS.md',
   'wirecore/PROTOCOL.md', 'deployment/README.md',
   // Keep the protocol and rewind guides' links to the canonical Blood code usable offline.
   'wirecore/package.blood', 'wirecore/main.blood', 'wirecore/input.blood', 'wirecore/rewind.blood',
@@ -51,10 +53,10 @@ const kitOnly = [
   'package-lock.json', 'arena.mjs',
   'deployment/Dockerfile', 'deployment/Dockerfile.dockerignore', 'deployment/compose.yaml', 'deployment/recovery.yaml',
   'deployment/health.mjs',
-  'tools/release.mjs', 'tools/accessibility.mjs', 'tools/build.mjs', 'tools/host-check.mjs', 'tools/kit-check.mjs',
+  'tools/release.mjs', 'tools/forge-check.mjs', 'tools/receipt-crash.mjs', 'tools/accessibility.mjs', 'tools/build.mjs', 'tools/host-check.mjs', 'tools/kit-check.mjs',
   'tools/interop.mjs', 'tools/unity-playmode.mjs', 'tools/range-check.mjs', 'tools/lifecycle.mjs',
   'wirecore/input_tests.blood', 'wirecore/rewind_tests.blood',
-  ...['game-recovery','recovery-store','restart','host-restart','bench','core','doctor','drain','game','host','soak','network','playtest','presence','range','range-network',
+  ...['submit','submit-client','restart-project','game-recovery','recovery-store','restart','host-restart','bench','core','doctor','drain','game','host','soak','network','playtest','presence','range','range-network',
     'reliability','replay','rewind','shared','sweep','tickets']
     .map(name => 'tests/' + name + '.test.mjs'),
   ...['README.md','workspace.blood','package.lock','build.mjs','smoke.mjs','client/package.blood',
@@ -72,7 +74,7 @@ const kitOnly = [
 const pilot = 'adapters/blood/bloodwire.exe'
 const scripts = ['start','dev','test','build','bench','playtest','presence','range','sweep','soak','test:lifecycle','release',
   'test:playtest','test:presence','test:range','test:types','test:devkit','test:interop',
-  'test:playmode','test:host-browser']
+  'test:playmode','test:forge','test:host-browser']
 const wsFiles = [
   'LICENSE', 'README.md', 'package.json', 'browser.js', 'index.js', 'wrapper.mjs',
   ...['buffer-util','constants','event-target','extension','limiter','permessage-deflate',
