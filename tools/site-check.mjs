@@ -41,6 +41,14 @@ try {
     const overflow=await page.evaluate(()=>[...document.querySelectorAll('html,body,.hero,.pitch,.bench,.play,.range,.start,.actions')].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.scrollWidth,e.clientWidth]))
     assert.deepEqual(overflow,[],width+'px layout '+JSON.stringify(overflow))
   }
+  for(const [width,height] of [[320,640],[390,844]]){
+    await page.setViewportSize({width,height})
+    await page.click('.actions a')
+    await page.waitForFunction(()=>Math.abs(document.querySelector('#range').getBoundingClientRect().top)<2)
+    const bottom=await page.locator('.pair').evaluate(el=>el.getBoundingClientRect().bottom)
+    assert.ok(bottom<=height,'Both shot verdicts must be visible at '+width+'px, actual bottom '+bottom)
+    await page.evaluate(()=>{history.replaceState(null,'',location.pathname);scrollTo(0,0)})
+  }
   await page.setViewportSize({width:1400,height:900})
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.click('#beat')
