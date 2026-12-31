@@ -4,10 +4,12 @@ export class Wire extends EventTarget {
   #auth;
   #session = null;
   #heartbeat;
+  #watchdog;
+  #reconnectTimeoutMs;
   #retry;
   #attempt = 0;
 
-  constructor({ url, room = '', name = 'Pilot', autoReconnect = true, auth, core } = {}) {
+  constructor({ url, room = '', name = 'Pilot', autoReconnect = true, reconnectTimeoutMs = 3000, auth, core } = {}) {
     super();
     if (!url && !globalThis.location) throw new TypeError('Pass a WebSocket url outside a browser');
     this.#auth = auth;
@@ -20,6 +22,9 @@ export class Wire extends EventTarget {
     this.room = room;
     this.name = name;
     this.autoReconnect = autoReconnect;
+    if (!Number.isInteger(reconnectTimeoutMs) || reconnectTimeoutMs < 1 || reconnectTimeoutMs > 2147483647)
+      throw new RangeError('reconnectTimeoutMs must be a positive timer interval');
+    this.#reconnectTimeoutMs = reconnectTimeoutMs;
     this.status = 'offline';
     this.id = null;
     this.owner = false;
@@ -83,6 +88,7 @@ export class Wire extends EventTarget {
 
   close() {
     clearTimeout(this.#retry);
+    clearTimeout(this.#watchdog);
     clearInterval(this.#heartbeat);
     const socket = this.#socket;
     this.#socket = null;
@@ -111,6 +117,23 @@ export class Wire extends EventTarget {
       return;
     }
     this.#socket = socket;
+    // A half-open connection may never emit close. After the first join,
+    // bound both inbound silence and each attempt to receive a new welcome.
+    // One timer per socket avoids allocating a timeout on every snapshot.
+    let welcomed = false, lastActivity = performance.now();
+    const check = () => {
+      if (socket !== this.#socket) return;
+      const left = this.#reconnectTimeoutMs - (performance.now() - lastActivity);
+      if (left > 0) {
+        this.#watchdog = setTimeout(check, left);
+        return;
+      }
+      // Retire this socket before closing. A delayed close or buffered
+      // welcome from the old transport must not affect the replacement.
+      this.#lost(socket);
+      socket.close();
+    };
+    if (this.autoReconnect && this.#session) this.#watchdog = setTimeout(check, this.#reconnectTimeoutMs);
     socket.onopen = () => {
       if (socket !== this.#socket) return;
       const join = { type: 'join', room: this.room, name: this.name, auth:this.#auth };
@@ -135,19 +158,29 @@ export class Wire extends EventTarget {
       } catch {
         message = { type: 'error', message: 'Expected a JSON message from the server' };
       }
-      if (typeof message?.type === 'string') this.#receive(message);
+      if (typeof message?.type !== 'string') return;
+      if (message.type === 'welcome' && this.autoReconnect && !welcomed) {
+        welcomed = true;
+        clearTimeout(this.#watchdog);
+        this.#watchdog = setTimeout(check, this.#reconnectTimeoutMs);
+      }
+      if (welcomed) lastActivity = performance.now();
+      this.#receive(message);
     };
     // WebSocket errors are followed by close. Back off between attempts.
-    socket.onclose = () => {
-      if (socket !== this.#socket) return;
-      this.#socket = null;
-      clearInterval(this.#heartbeat);
-      if (!this.autoReconnect) return this.close();
-      const delay = Math.min(5000, 250 * 2 ** this.#attempt++);
-      this.#retry = setTimeout(() => this.#open(), delay);
-      this.#setStatus('reconnecting');
-    };
+    socket.onclose = () => this.#lost(socket);
     this.#setStatus(this.#attempt ? 'reconnecting' : 'connecting');
+  }
+
+  #lost(socket) {
+    if (socket !== this.#socket) return;
+    this.#socket = null;
+    clearTimeout(this.#watchdog);
+    clearInterval(this.#heartbeat);
+    if (!this.autoReconnect) return this.close();
+    const delay = Math.min(5000, 250 * 2 ** this.#attempt++);
+    this.#retry = setTimeout(() => this.#open(), delay);
+    this.#setStatus('reconnecting');
   }
 
   #receive(message) {

@@ -3,6 +3,7 @@ import {join,resolve,dirname} from 'node:path'
 const root=resolve(import.meta.dirname,'..')
 const assets={
   'verification/sweep.json':'../../sweep.json',
+  'verification/soak.json':'../../soak.json',
   ...Object.fromEntries(['draw.js','range.js','range.css','ridge.png','rules.js'].map(name=>['examples/range/public/'+name,'../../range/'+name])),
   'web/rewind.js':'../../range/rewind.js',
   'verification/bug.json':'bug.json','verification/fixed.json':'fixed.json',

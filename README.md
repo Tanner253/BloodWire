@@ -4,15 +4,17 @@
 
 **Open-source multiplayer netcode for small games.** Check a shot against the tick a player saw, restore a seat after a disconnect and test both on your laptop. Bring your existing JavaScript game server or start a room with clients in Unity, Godot, the browser and native Blood.
 
-[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
+[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
 
-**0.4.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+**0.5.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
 
 ## Start with the problem you have
 
 | What you need | Where to start | What you own |
 |---|---|---|
 | Check hits against moving targets | [Server rewind](REWIND.md) | Trusted positions, shot timing policy and scoring |
+| Check dozens of simultaneous rooms | [WebSocket soak](SOAK.md) | Timing budgets for your own test machine |
+| Stop taking new players before a deploy | [Graceful shutdown](deployment/README.md) | Routing returning players to the same process |
 | Test disconnects under different network conditions | [Automated sweep](SWEEP.md) | The game scenario and what each client must observe |
 | Limit an invitation to one player and room | [Join tickets](TICKETS.md) | Identity and authorization in your backend |
 | See a second character in an existing 3D scene | [Presence](#sync-an-existing-character) | Your controller, models and animations |
@@ -21,6 +23,18 @@
 | Detect a change to an old match after a refactor | [Replay](replay/README.md) | Deterministic server rules and representative recordings |
 
 For a checkout, run `npm ci` first. The extracted Windows kit includes the runtime dependency and precompiled Blood core. All commands below run from the BloodWire directory. No hosted VM or cloud account is needed for local play.
+
+## Cut a socket while 32 rooms are playing
+
+```sh
+node cli.mjs soak --rooms 32 --players 4 --seconds 60 --cuts 6 --seed 17
+```
+
+The runner starts a local server, connects 128 clients and cuts six sockets per room over a minute. All four clients in each room must see the same player return with their score, move again and receive an acknowledgement for new input. The command fails on a missed recovery. Set `--max-recovery` in milliseconds to enforce a deadline in CI.
+
+[Inspect all 192 recoveries](https://www.bloodwire.dev/#soak) · [Recorded JSON](verification/soak.json) · [Measurement limits](SOAK.md)
+
+This measures one process on one machine with a small test game. Run the [playtest](#catch-a-lost-coin) against your own game rules too.
 
 ## Reproduce a disputed shot
 

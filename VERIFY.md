@@ -1,4 +1,4 @@
-# Verify BloodWire 0.4.0
+# Verify BloodWire 0.5.0
 
 Run these checks from the [BloodWire source root](https://github.com/Tanner253/BloodWire/tree/main) or the extracted DevKit with Node.js 22.14 or newer. Run `npm ci` in a fresh checkout. The Windows DevKit includes `ws` and the compiled Blood core. Install development dependencies with `npm ci` before the browser, TypeScript or cross-engine checks.
 
@@ -14,6 +14,17 @@ node --test tests/replay.test.mjs
 ```
 
 Check the Node test summary for skipped cases. The live playtest cuts a real socket and verifies that a player returns with the original point. The recorded case should report 9 ticks, 2 actions and 2 events. The replay suite also changes movement and scoring, checks the first mismatch, exercises the browser module and verifies the CLI exit codes.
+
+## Simultaneous rooms and planned shutdown
+
+```sh
+node cli.mjs soak --rooms 32 --players 4 --seconds 60 --cuts 6 --seed 17 --json
+npm run test:lifecycle
+```
+
+Compare your results with [the recorded run](verification/soak.json) using [the metric definitions](SOAK.md). Timings vary by machine. The test workload runs on loopback with the clients and server in one process.
+
+The lifecycle test needs OpenSSL, including the copy installed by Git for Windows. It creates temporary keys, starts a TLS host, scores a point, closes admission and checks that a returning player keeps their score and can move again. In Linux CI, `node tools/lifecycle.mjs --docker` uses a read-only `bloodwire:test` container under the runner's non-root UID, sends SIGTERM and requires an exit before the deadline. Check file permissions separately with your own Compose secrets.
 
 ## Reconnect under different network conditions
 

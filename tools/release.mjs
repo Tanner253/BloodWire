@@ -29,7 +29,7 @@ const shared = [
   'cli.mjs', 'game.mjs', 'game.d.mts', 'hub.mjs', 'dev.mjs', 'host.mjs', 'tickets.mjs', 'tickets.d.mts',
   'web/client.js', 'web/client.d.ts', 'web/wire.js', 'web/presence.js', 'web/presence.d.ts',
   'web/core.js', 'web/pins.js', 'web/wirecore.wasm', 'web/rewind.js', 'web/rewind.d.ts',
-  'tools/input-size.mjs', 'tools/bench.mjs', 'tools/playtest.mjs', 'tools/sweep.mjs',
+  'tools/input-size.mjs', 'tools/bench.mjs', 'tools/playtest.mjs', 'tools/sweep.mjs', 'tools/soak.mjs',
   'tools/presence.mjs', 'tools/pin-api.mjs', 'tools/pins.mjs',
   'template/README.md', 'template/game.mjs', 'template/playtest.mjs',
   'template/public/index.html', 'template/public/style.css', 'template/public/art.js',
@@ -41,20 +41,20 @@ const shared = [
     .map(name => 'examples/range/public/' + name),
   'replay/README.md', 'replay/index.mjs', 'replay/record.mjs', 'replay/format.mjs',
   'replay/browser.mjs', 'replay/demo.mjs', 'replay/spark-rush.bwr',
-  'BENCH.md', 'INTEGRATION.md', 'REWIND.md', 'SWEEP.md', 'TICKETS.md',
+  'BENCH.md', 'INTEGRATION.md', 'REWIND.md', 'SWEEP.md', 'SOAK.md', 'TICKETS.md',
   'wirecore/PROTOCOL.md', 'deployment/README.md',
   // Keep the protocol and rewind guides' links to the canonical Blood code usable offline.
   'wirecore/package.blood', 'wirecore/main.blood', 'wirecore/input.blood', 'wirecore/rewind.blood',
 ]
 const kitOnly = [
-  'Play BloodWire.cmd', 'DEVKIT.md', 'BUILD.md', 'VERIFY.md', 'verification/match.json',
+  'Play BloodWire.cmd', 'DEVKIT.md', 'BUILD.md', 'VERIFY.md', 'verification/match.json', 'verification/soak.json',
   'package-lock.json', 'arena.mjs',
   'deployment/Dockerfile', 'deployment/Dockerfile.dockerignore', 'deployment/compose.yaml',
   'deployment/health.mjs',
   'tools/release.mjs', 'tools/build.mjs', 'tools/host-check.mjs', 'tools/kit-check.mjs',
-  'tools/interop.mjs', 'tools/unity-playmode.mjs', 'tools/range-check.mjs',
+  'tools/interop.mjs', 'tools/unity-playmode.mjs', 'tools/range-check.mjs', 'tools/lifecycle.mjs',
   'wirecore/input_tests.blood', 'wirecore/rewind_tests.blood',
-  ...['bench','core','game','host','network','playtest','presence','range','range-network',
+  ...['bench','core','drain','game','host','soak','network','playtest','presence','range','range-network',
     'reliability','replay','rewind','shared','sweep','tickets']
     .map(name => 'tests/' + name + '.test.mjs'),
   ...['README.md','workspace.blood','package.lock','build.mjs','smoke.mjs','client/package.blood',
@@ -70,7 +70,7 @@ const kitOnly = [
     .map(name => 'adapters/unity/' + name),
 ]
 const pilot = 'adapters/blood/bloodwire.exe'
-const scripts = ['start','dev','test','build','bench','playtest','presence','range','sweep','release',
+const scripts = ['start','dev','test','build','bench','playtest','presence','range','sweep','soak','test:lifecycle','release',
   'test:playtest','test:presence','test:range','test:types','test:devkit','test:interop',
   'test:playmode','test:host-browser']
 const wsFiles = [
@@ -133,6 +133,7 @@ try {
         !pkg.integrity?.startsWith('sha512-'))) throw Error('Expected pinned public dependencies')
   }
   checkCapture('verification/match.json')
+  checkCapture('verification/soak.json')
   checkCapture('replay/spark-rush.bwr')
   for (const file of shared) {
     copy(sdk,file)

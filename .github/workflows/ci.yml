@@ -23,6 +23,8 @@ jobs:
       - run: node cli.mjs playtest examples/coins
       - run: node cli.mjs replay replay/spark-rush.bwr --game template
       - run: node tools/site.mjs --check
+      - run: node cli.mjs soak --rooms 3 --players 4 --seconds 5 --cuts 1
+      - run: npm run test:lifecycle
       - if: matrix.node == '22.x'
         run: |
           npm run test:site
@@ -37,7 +39,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - run: npm ci --ignore-scripts --omit=dev
       - run: docker build -f deployment/Dockerfile -t bloodwire:test .
+      - name: Exercise the deployed TLS server across SIGTERM
+        run: node tools/lifecycle.mjs --docker
       - name: Verify the runtime as an unprivileged user
         run: |
           docker run --rm --entrypoint node bloodwire:test --input-type=module -e "

@@ -81,7 +81,8 @@ export function createHub(server, {
     connections:0, rejected:0, authDenied:0, malformed:0, rateLimited:0,
     backpressureDrops:0, staleDrops:0, queueDrops:0, frames:0, bytesIn:0, bytesOut:0, faults:0,
   }
-  let closing
+  const {promise:closed,resolve:done} = Promise.withResolvers()
+  let closing = false, drainDeadline = null, drainTimer
   function stats() {
     let players = 0, bots = 0, reserved = 0, queued = 0, bufferedBytes = 0
     for (const room of rooms.values()) for (const member of room.members.values()) {
@@ -92,6 +93,8 @@ export function createHub(server, {
     }
     for (const ws of sockets.clients) bufferedBytes += ws.bufferedAmount
     return {...totals, rooms:rooms.size, clients:sockets.clients.size, players, bots, reserved,
+      draining:Number(drainDeadline !== null || closing),
+      drainRemainingMs:closing || drainDeadline === null ? 0 : Math.max(0,Math.ceil(drainDeadline-performance.now())),
       queued, bufferedBytes, maxRooms, maxClients, uptimeMs:Math.floor(performance.now()-started)}
   }
   function report(error, roomId) {
@@ -211,6 +214,7 @@ export function createHub(server, {
       if (failed && m.ws) reject(m.ws,'Simulation stopped. Check the game server log.')
       try { remove(r,m) } catch (err) { report(err,r.id) }
     }
+    if (drainDeadline !== null && !rooms.size) close()
   }
   function expire(r,now) {
     for (const m of r.members.values()) if (m.expires <= now) remove(r,m)
@@ -387,6 +391,15 @@ export function createHub(server, {
         return reject(ws,'Failed to join game.')
       }
       req = null
+      // Check the join, not just the upgrade. A socket may have opened before
+      // the drain began. Only a disconnected human can reclaim an existing seat.
+      if (drainDeadline !== null) {
+        const room = rooms.get(key)
+        reserved ??= room && [...room.members.values()].find(p => !p.bot && p.token === msg.token)
+        const now = performance.now()
+        if (!reserved || reserved.ws || reserved.expires <= now || now >= drainDeadline)
+          return reject(ws,'Server is draining. New seats are closed.')
+      }
       if (!key && rooms.size >= maxRooms) return reject(ws,'Server is full. Close an unused room.')
       r = key ? rooms.get(key) : createRoom()
       if (!r || (key && expire(r,performance.now())))
@@ -494,10 +507,19 @@ export function createHub(server, {
     }
   },5)
 
+  function drain(ms = 30000) {
+    checkedInteger('drain timeout',ms,0,3600000)
+    if (closing || drainDeadline !== null) return closed
+    drainDeadline = performance.now() + ms
+    if (!ms || !rooms.size) return close()
+    drainTimer = setTimeout(close,ms)
+    return closed
+  }
+
   function close() {
-    if (closing) return closing
-    let done
-    closing = new Promise(resolve => { done = resolve })
+    if (closing) return closed
+    closing = true
+    clearTimeout(drainTimer)
     clearInterval(clock)
     server.off('upgrade',upgrade)
     paths.delete(path)
@@ -510,10 +532,10 @@ export function createHub(server, {
     },1000)
     deadline.unref()
     sockets.close(() => { clearTimeout(deadline); done() })
-    return closing
+    return closed
   }
   server.once('close',close)
-  return {rooms,stats,close}
+  return {rooms,stats,drain,close}
 }
 
 // No adapter required for prototypes: each peer owns only its own data.

@@ -90,6 +90,59 @@ test('development socket interruption recovers the same player and server state'
   assert.equal(f.players.length,2)
 })
 
+test('a silent live socket and a silent resume cannot strand the SDK or duplicate its seat',async t=>{
+  const transports=[]
+  const {hub,join}=await setup(t,arena,{joinInfo(req) {
+    // Keep a real connection open but hold every server write, including
+    // welcome on the first retry. No close event tells the client to retry.
+    transports.push(req.socket)
+    if (transports.length===2) req.socket.cork()
+    return {}
+  }})
+  t.after(()=>{for (const socket of transports) socket.destroy()})
+  const game=await join('',{reconnectTimeoutMs:500})
+  const {id,room}=game
+  game.action('dash')
+  const before=await waitFor(game,'frame',f=>f.players[0].score===1)
+  const resumed=waitFor(game,'status',status=>status==='online')
+  transports[0].cork()
+  await resumed
+  const back=await waitFor(game,'frame',f=>f.players[0].ack>before.players[0].ack)
+  assert.equal(transports.length,3)
+  assert.equal(back.players.length,1)
+  assert.equal(back.players[0].id,id)
+  assert.equal(back.players[0].score,1)
+  // A later ordinary cut must still recover using the same seat.
+  const rejoined=waitFor(game,'status',status=>status==='online')
+  hub.rooms.get(room).members.get(id).ws.terminate()
+  await rejoined
+  const final=await waitFor(game,'frame',f=>f.players[0].ack>back.players[0].ack)
+  assert.equal(transports.length,4)
+  assert.equal(final.players[0].id,id)
+  assert.equal(final.players[0].score,1)
+})
+
+test('closing from the reconnecting callback cancels the watchdog and the pending retry',async t=>{
+  let transport
+  const {hub,join}=await setup(t,arena,{joinInfo(req) {
+    transport ??= req.socket
+    return {}
+  }})
+  await assert.rejects(join('',{reconnectTimeoutMs:0}),/reconnectTimeoutMs/)
+  const runner=await join('',{reconnectTimeoutMs:500})
+  const observer=await join(runner.room)
+  t.after(()=>transport.destroy())
+  const offline=waitFor(runner,'status',s=>s==='offline')
+  runner.on('status',s=>{if(s==='reconnecting')runner.close()})
+  await waitFor(observer,'frame')
+  transport.cork()
+  await offline
+  const start=observer.latest.tick
+  await waitFor(observer,'frame',f=>f.tick>=start+24)
+  assert.equal(runner.status,'offline')
+  assert.equal(hub.stats().connections,2)
+})
+
 test('a throwing room cannot stop another match and denied joins create no room',async t=>{
   const faults=[]
   const {hub,join}=await setup(t,{move(){},action(){throw Error('game error')}},{

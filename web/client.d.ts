@@ -63,6 +63,9 @@ export interface ConnectOptions<State extends object = object> {
   name?: string
   auth?: Json
   autoReconnect?: boolean
+  /** With autoReconnect, retry after this much inbound silence or time awaiting a resume welcome. Default 3000 ms. */
+  reconnectTimeoutMs?: number
+  /** Initial join deadline only. Default 8000 ms. */
   timeoutMs?: number
   wasm?: CompiledWasm | ArrayBuffer | ArrayBufferView
   /** Use the same synchronous movement function as the server for prediction. */

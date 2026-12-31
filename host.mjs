@@ -16,6 +16,8 @@ const help = `bloodwire host <game> --cert cert.pem --key key.pem [--public]
   --public            Serve public/ and the browser SDK. These assets are public.
   --max-clients <n>   Default 32 (1–256)
   --max-rooms <n>     Default 8 (1–64)
+  --drain-ms <n>      On SIGTERM or Ctrl+C, keep matches up to n ms (default 0, max 3600000).
+                      Only reserved seats may reconnect. A second signal closes immediately.
 Set BLOODWIRE_TICKET_KEY_FILE for per-account admission or BLOODWIRE_JOIN_KEY_FILE
 for shared access. Direct environment values without _FILE also work. See TICKETS.md.`
 
@@ -93,13 +95,15 @@ function exactOrigin(origin) {
 
 export async function startHost({
   folder = '.', port = 9443, bind = '127.0.0.1', cert, key, origin, public:serve = false,
-  maxClients = 32, maxRooms = 8, env = process.env, presence = false,
+  maxClients = 32, maxRooms = 8, drainMs = 0, env = process.env, presence = false,
 } = {}) {
   const loopback = bind === '127.0.0.1' || bind === '::1'
   if (!isIP(bind)) throw Error('--bind must be an IP address.')
   origin = exactOrigin(origin)
   if (!loopback && !origin) throw Error('A non-loopback bind requires --origin https://your-site.')
-  for (const [name,n,min,max] of [['port',port,0,65535],['max-clients',maxClients,1,256],['max-rooms',maxRooms,1,64]]) {
+  for (const [name,n,min,max] of [
+    ['port',port,0,65535],['max-clients',maxClients,1,256],['max-rooms',maxRooms,1,64],['drain-ms',drainMs,0,3600000],
+  ]) {
     if (!Number.isInteger(n) || n < min || n > max) throw Error(`--${name} must be an integer from ${min} to ${max}.`)
   }
   if (!cert || !key) throw Error('TLS is required. Supply --cert and --key PEM file paths.')
@@ -150,7 +154,8 @@ export async function startHost({
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405)
     if (req.url === '/health') return json(200,{ok:true})
     if (req.url === '/ready') {
-      const ready = hub.stats().clients < maxClients
+      const {clients,draining} = hub.stats()
+      const ready = !draining && clients < maxClients
       return json(ready ? 200 : 503,{ready})
     }
     if (metrics && req.url === '/metrics') {
@@ -203,6 +208,11 @@ export async function startHost({
     try { await Promise.all([drained, hub.close()]) } finally { clearTimeout(deadline) }
   }
   const close = () => closed ??= shutdown()
+  let draining
+  function drain(ms = drainMs) {
+    if (closed) return closed
+    return draining ??= hub.drain(ms).then(close)
+  }
   try {
     await new Promise((ok,fail) => {
       server.once('error',fail)
@@ -217,7 +227,7 @@ export async function startHost({
   const url = origin || new URL('https://'+local+':'+bound).origin
   allowed.add(url)
   if (!origin) allowed.add(new URL('https://localhost:'+bound).origin)
-  return {url, port:bound, hub, close}
+  return {url, port:bound, hub, drain, close}
 }
 
 export async function host(args = []) {
@@ -226,24 +236,33 @@ export async function host(args = []) {
   let parsed
   try {
     parsed = parseArgs({args,allowPositionals:true,options:{
-      cert:str,key:str,bind:str,port:str,origin:str,'max-rooms':str,'max-clients':str,public:{type:'boolean'},presence:{type:'boolean'},
+      cert:str,key:str,bind:str,port:str,origin:str,'max-rooms':str,'max-clients':str,'drain-ms':str,
+      public:{type:'boolean'},presence:{type:'boolean'},
     }})
   } catch { throw Error('Invalid host arguments. See bloodwire host --help.') }
   const {positionals, values:v} = parsed
   if (positionals.length !== (v.presence ? 0 : 1)) throw Error('Choose one game directory. See bloodwire host --help.')
+  if (v['drain-ms'] !== undefined && !/^\d+$/.test(v['drain-ms'])) throw Error('--drain-ms requires milliseconds.')
+  const drainMs = Number(v['drain-ms'] ?? 0)
   const app = await startHost({folder:positionals[0],cert:v.cert,key:v.key,bind:v.bind,
-    origin:v.origin,port:Number(v.port ?? 9443),public:v.public,presence:v.presence,
+    origin:v.origin,port:Number(v.port ?? 9443),public:v.public,presence:v.presence,drainMs,
     maxClients:Number(v['max-clients'] ?? 32),maxRooms:Number(v['max-rooms'] ?? 8)})
-  const stop = async () => {
+  let stopping = false
+  function detach() {
     process.off('SIGINT',stop)
     process.off('SIGTERM',stop)
-    await app.close()
   }
-  process.once('SIGINT',stop)
-  process.once('SIGTERM',stop)
+  function stop() {
+    if (stopping) return app.close()
+    stopping = true
+    if (drainMs) console.log('BloodWire draining existing matches for up to ' + drainMs + ' ms.')
+    return app.drain().finally(detach)
+  }
+  process.on('SIGINT',stop)
+  process.on('SIGTERM',stop)
   console.log('BloodWire TLS  ' + app.url.replace('https:','wss:') + '/wire')
   if (v.public) console.log('Public web assets  ' + app.url + '/')
-  return app
+  return {...app,close:() => app.close().finally(detach),drain:ms => app.drain(ms).finally(detach)}
 }
 
 if (resolve(process.argv[1] || '') === import.meta.filename) {

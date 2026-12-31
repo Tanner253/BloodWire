@@ -107,6 +107,14 @@ h2{font-size:min(6.3vw,93px);margin:29px 0}
 #matrix button[aria-pressed=true]{background:var(--paper);transform:scale(1.05)}
 #matrix button[aria-pressed=true]:after{background:#d93731}
 #case{border-left:2px solid var(--red);padding-left:16px;font-size:14px;white-space:pre-line;line-height:1.9}
+#trace{display:block;width:100%;height:auto}
+#seekTrace{display:block;margin:8px 0;width:100%;height:32px;accent-color:var(--red);cursor:ew-resize}
+.traceButtons{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.traceButtons button{padding:9px 12px;font-size:clamp(12px,1.3vw,15px);border:1px solid #654641}
+.traceButtons button:first-child{background:var(--red);color:#100806;font-weight:700}
+.traceButtons button:hover{background:var(--paper);color:black}
+#traceInfo{min-height:3.2em;color:var(--paper);margin-top:14px}
+@media(max-width:365px){.traceButtons button{padding:9px 6px}}
 .bench p,.start p{font-size:13px;color:var(--muted);margin-top:20px}
 pre{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:20px;line-height:1.75}
 pre b{color:#ff6454}pre i{color:#ad9c92;font-style:normal}

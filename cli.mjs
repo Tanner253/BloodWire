@@ -5,7 +5,8 @@ import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
 import {init,startGame} from './dev.mjs'
 
-const help = `BloodWire 0.4  ·  multiplayer development kit
+const help = `BloodWire 0.5  ·  multiplayer development kit
+  bloodwire soak --rooms 4        Exercise concurrent local rooms and reconnects
   bloodwire range                 Play the multiplayer hit registration demo
   bloodwire sweep my-game         Run seeded network and recovery tests in CI
   bloodwire presence              Share transforms without game server code on port 8792
@@ -15,12 +16,17 @@ const help = `BloodWire 0.4  ·  multiplayer development kit
   bloodwire dev my-game --record run.bwr     Capture room activity for regression testing
   bloodwire replay run.bwr --game my-game   Check a capture against trusted game rules
   bloodwire serve my-game         Local server without development controls
-  bloodwire host --help           Run a private TLS playtest with a join key
+  bloodwire host --help           Run a private TLS playtest with tickets or a join key
   bloodwire bench --help          Run local multiplayer load tests
   dev and serve accept --port 8791, --lan (trusted LAN only) and --open (Windows)`
 
 async function main([command,...args]) {
   if (!command || ['--help','-h','help'].includes(command))return console.log(help)
+  if (command==='soak') {
+    const {soakCLI} = await import('./tools/soak.mjs')
+    process.exitCode = await soakCLI(args)
+    return
+  }
   if (command==='sweep') {
     const {sweepCLI} = await import('./tools/sweep.mjs')
     return sweepCLI(args)

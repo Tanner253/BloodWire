@@ -18,7 +18,7 @@
 </head>
 <body>
 <header class="wrap"><a href="/" class="brand"><img src="mark.svg" alt="">BLOODWIRE</a>
-<nav aria-label="Main"><a href="#range">Firing range</a><a href="#checks">Field tests</a><a href="lab/">Replay lab</a><a href="#start">Quickstart</a><a class="git" href="https://github.com/Tanner253/BloodWire"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.3c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.97.1-.75.4-1.27.74-1.56-2.57-.3-5.28-1.3-5.28-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.07 0 0 .97-.31 3.18 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.59.24 2.77.12 3.07.74.81 1.19 1.84 1.19 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.34c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg> GitHub ↗</a></nav>
+<nav aria-label="Main"><a href="#range">Firing range</a><a href="#soak">Stress test</a><a href="lab/">Replay lab</a><a href="#start">Quickstart</a><a class="git" href="https://github.com/Tanner253/BloodWire"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.3c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.97.1-.75.4-1.27.74-1.56-2.57-.3-5.28-1.3-5.28-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.07 0 0 .97-.31 3.18 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.59.24 2.77.12 3.07.74.81 1.19 1.84 1.19 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.34c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg> GitHub ↗</a></nav>
 </header>
 <aside class="dispatch wrap" aria-label="BloodWire links" id="contract">
  <a href="https://x.com/wagmidevsol/status/2138427479081791567" target="_blank" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.2 8.2L23 22h-6.5l-5.1-7.2L5 22H1.9l8-9.1L2 2h6.7l4.6 6.3L18.9 2Zm-1.3 18h1.8L7.6 3.9H5.7L17.6 20Z"/></svg>Release post ↗</a>
@@ -75,8 +75,26 @@
  </div>
 </section>
 <div class="integrations wrap"><span>CONNECT</span><a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/unity">Unity</a><s>+</s><a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/godot">Godot</a><s>+</s><a href="https://github.com/Tanner253/BloodWire/blob/main/examples/web.ts">Web / TS</a><s>+</s><a href="https://github.com/Tanner253/BloodWire/tree/main/adapters/blood">Native Blood</a></div>
+<section id="soak" class="wrap chapter">
+ <div class="slug"><span>02</span> STRESS TEST &nbsp;/&nbsp; LOCAL WEBSOCKETS</div>
+ <div class="story">
+  <div><h2>128 clients.<br><em>192 cuts.</em></h2>
+   <p>We ran 32 four-player rooms at once on one machine and cut six connections per room in a minute.</p>
+   <p>All 192 reconnects kept the original seat. Each time, all four clients saw the score survive and a new movement input take effect.</p>
+   <p>Drag through the recording or jump to the slowest recovery. These timings measure local loopback. Internet conditions vary.</p>
+   <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/SOAK.md">Run the same test ↗</a>
+  </div>
+  <div class="bench trace">
+   <div class="rail"><span>RECOVERY REPLAY</span><a href="soak.json" download>Raw data ↓</a></div>
+   <canvas id="trace" width="1200" height="900" aria-label="Each rectangle represents a room. Its four squares are players. A cross marks a cut until all four verify the recovery."></canvas>
+   <input type="range" id="seekTrace" min="0" max="60000" step="1" value="60000" disabled aria-label="Position in recorded test">
+   <div class="traceButtons"><button id="playTrace" disabled>Replay 6×</button><button id="worstTrace" disabled>Slowest cut ↗</button></div>
+   <p id="traceInfo">Loading recorded results…</p>
+  </div>
+ </div>
+</section>
 <section id="checks" class="wrap chapter">
- <div class="slug"><span>02</span> FIELD TESTS &nbsp;/&nbsp; NETWORK FAULTS</div>
+ <div class="slug"><span>03</span> FIELD TESTS &nbsp;/&nbsp; NETWORK FAULTS</div>
  <div class="story">
   <div><h2>Drop a player.<br><em>Keep the loot.</em></h2>
    <p>Two windows can show a game working. A repeatable test can tell you which release broke it.</p>
@@ -92,7 +110,7 @@
  </div>
 </section>
 <section class="wrap chapter">
- <div class="slug"><span>03</span> SERVER AUTHORITY &nbsp;/&nbsp; HIT REGISTRATION</div>
+ <div class="slug"><span>04</span> SERVER AUTHORITY &nbsp;/&nbsp; HIT REGISTRATION</div>
  <div class="story">
  <div><h2>Nine ticks<br><em>earlier.</em></h2>
  <p>At 60 Hz, a 150 ms delay moves the target nine ticks ahead. Keep a short history of hitboxes on the server. Check the shot against the tick the shooter saw.</p>
@@ -114,7 +132,7 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
  </div>
 </section>
 <section class="wrap chapter" id="start">
- <div class="slug"><span>04</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
+ <div class="slug"><span>05</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
  <h2>Take it <em>for a spin.</em></h2>
  <p>Run the multiplayer range on your laptop. The browser demo above simulates shot delay locally. The kit opens real WebSockets and lets a second player join.</p>
  <div class="start"><div><a class="primary" href="https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a><p>Extract the kit and run <code>node cli.mjs range</code> from its folder.</p></div>
@@ -148,4 +166,4 @@ npx bloodwire range</pre></div></div>
 <video controls playsinline preload="none" poster="poster.png" aria-label="A shot is checked with and without rewind. The trailer then shows how to run the range and network tests." src="trailer.mp4"></video>
 </dialog>
 <script type="module" src="range/range.js"></script>
-<script type="module" src="heart.js"></script><script type="module" src="home.js"></script></body></html>
+<script type="module" src="soak.js"></script><script type="module" src="heart.js"></script><script type="module" src="home.js"></script></body></html>

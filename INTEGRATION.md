@@ -1,13 +1,13 @@
 # Add multiplayer to a game
 
-[BloodWire](https://www.bloodwire.dev/) 0.4.0 is an alpha SDK. The game owns the world, player state and rules. BloodWire runs a 60 Hz simulation, delivers inputs and snapshots, and holds seats during short disconnects. Keep credentials and other private data out of player state, events and the world.
+[BloodWire](https://www.bloodwire.dev/) 0.5.0 is an alpha SDK. The game owns the world, player state and rules. BloodWire runs a 60 Hz simulation, delivers inputs and snapshots, and holds seats during short disconnects. Keep credentials and other private data out of player state, events and the world.
 
 ## Install and start
 
 Use Node.js 22.14 or newer. Install the local npm tarball shipped with the DevKit in an ESM project. Adjust the path to the extracted file. This version has no npm registry release.
 
 ```sh
-npm install ../BloodWire/bloodwire-0.4.0.tgz
+npm install ../BloodWire/bloodwire-0.5.0.tgz
 npx bloodwire init arena
 npx bloodwire dev arena
 ```
@@ -125,6 +125,10 @@ Use `attachGame(server, rules, options)` to set these defaults.
 Read `hub.stats()` for aggregate counters. On shutdown, stop accepting connections, `await hub.close()` to drain sockets and release rooms, and close the HTTP(S) listener you own.
 
 ## Client behavior
+
+After the first join, the JavaScript client watches for stalled connections. With automatic reconnect enabled, `reconnectTimeoutMs` defaults to 3000. If messages stop or a retry never receives a welcome, the client retires that socket and retries with backoff. The initial `connectGame` call has a separate `timeoutMs`. Choose the inactivity timeout with your frame interval, browser throttling and the server's seat reservation in mind. If the original process exits or the reservation expires, the seat can be lost.
+
+For a planned stop, call `await hub.drain(30000)` or pass `--drain-ms 30000` to the TLS host. Keep routing existing players to this process while `/ready` returns 503. New seats close immediately. Existing players have up to 30 seconds to finish, including reconnects to a reserved seat. The default CLI stop is immediate. See the [deployment guide](deployment/README.md).
 
 `game.on(type, handler)` returns an unsubscribe function. Events are `frame`, `event`, `status` and `error`. `game.latest` is a copy of the last authoritative frame. `game.sample()` returns null until the first snapshot. It interpolates remote x, y and z and optionally reruns at most 60 pending inputs for the local player. Toggle `game.predict` or pass a custom `interpolate(output, from, to, fraction)`. The browser holds the reconnect token in memory. Refreshing creates a fresh client.
 

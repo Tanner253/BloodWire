@@ -54,10 +54,21 @@ The defaults are eight rooms and 32 simultaneous WebSocket clients. Override wit
 | Request | Result |
 | --- | --- |
 | `GET /health` | 200 when the HTTPS listener responds |
-| `GET /ready` | 200 with free WebSocket capacity, 503 at the client cap. A specific room may still be full. |
+| `GET /ready` | 200 with free WebSocket capacity, 503 at the client cap or while draining. A specific room may still be full. |
 | `GET /metrics` | Disabled by default. Set a **different** `BLOODWIRE_METRICS_KEY_FILE` or `BLOODWIRE_METRICS_KEY` and supply it as a bearer token over TLS. Returns numeric counters only. |
 
-Monitor clients, reserved seats, rejected connections, auth denials, faults, dropped frames and buffered bytes. The host does not save matches. Keep request headers and WebSocket payloads out of external logs. Ctrl+C or SIGTERM stops admissions and closes sockets. Allow at least five seconds before a forced stop. Restart to rotate keys, renew certificates or replace assets. In-memory matches end at restart.
+Monitor clients, reserved seats, rejected connections, auth denials, faults, dropped frames and buffered bytes. Keep request headers and WebSocket payloads out of external logs. Restart to rotate keys, renew certificates or replace assets.
+
+## Let active matches finish before a restart
+
+Add `--drain-ms 30000` to either `host` command for a 30-second window. The setting accepts whole milliseconds from 0 to 3600000. The CLI default of 0 starts shutdown immediately. The Compose example enables 30 seconds and allows 40 seconds before forced termination. When changing either value, leave at least five seconds beyond the window for socket cleanup.
+
+1. Send SIGTERM to the Node process on Unix or press Ctrl+C in its terminal. A second signal ends the wait early. There is no HTTP shutdown route.
+2. While matches remain, `/ready` returns 503 and `/health` stays at 200. Use `/ready` for new traffic and `/health` for liveness. Authenticated metrics show `draining: 1` and `drainRemainingMs`. Keep existing WebSocket connections open.
+3. Existing players continue to send inputs and receive snapshots. The host checks admission on the join message, including sockets opened before the signal. It rejects new rooms, fresh seats in existing rooms and attempts to displace a connected seat. A disconnected player can reclaim a held seat with the original credentials, room and resume token within the usual 4.5-second grace period and before the deadline. Reconnects still need spare connection capacity and a route to the original process. A proxy that drops all routes on failed readiness will prevent them.
+4. The host shuts down once all human players and reservations are gone. Bots and sockets awaiting a join cannot prolong the wait. At the deadline it closes remaining WebSockets with code 1001, even mid-match. A room stays active while humans remain connected, regardless of in-game victory conditions. Rooms live in memory and do not migrate or survive restarts.
+
+When embedding `attachGame`, call `await hub.drain(30000)` before closing your own HTTP(S) server. The hub default is 30 seconds. Calls share the first deadline and `hub.close()` ends the wait early. The private `startHost({..., drainMs: 30000})` wrapper exposes `await app.drain()` to close both the hub and its listener. Its default window matches the CLI. Calling `app.close()` starts immediate shutdown.
 
 ## Container example
 
@@ -79,6 +90,6 @@ The container listens on its own network. Docker publishes the port to **host lo
 
 ### Verify
 
-Run `node --test tests/host.test.mjs`. TLS tests use a temporary loopback-only certificate and verify real WebSocket admission, movement, isolation and shutdown. Provide OpenSSL 1.1.1+ on PATH or set `OPENSSL` to its executable. Git for Windows’ bundled OpenSSL is also detected. Check for skipped tests if OpenSSL is missing. The staging test runs the Dockerfile’s file set directly with Node. Verify image build, secret permissions and container health separately on your deployment machine.
+Run `node --test tests/host.test.mjs tests/drain.test.mjs`. TLS tests use a temporary loopback-only certificate and verify real WebSocket admission, movement, isolation, readiness, reconnects and shutdown. Unix runs send SIGTERM to a child host. Windows runs invoke the same handlers inside the child. Provide OpenSSL 1.1.1+ on PATH or set `OPENSSL` to its executable. Git for Windows’ bundled OpenSSL is also detected. Check for skipped tests if OpenSSL is missing. The staging test runs the Dockerfile’s file set directly with Node. Verify image build, secret permissions and container health separately on your deployment machine.
 
 Further reading covers [WebSocket origin and credential handling](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html), [Node.js HTTPS](https://nodejs.org/docs/latest-v22.x/api/https.html), and [Compose secret mounts](https://docs.docker.com/compose/how-tos/use-secrets/).

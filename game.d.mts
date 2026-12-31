@@ -99,6 +99,9 @@ export interface HubStats {
   faults: number
   maxRooms: number
   maxClients: number
+  /** 1 once new seats are blocked by drain or close, otherwise 0. */
+  draining: 0 | 1
+  drainRemainingMs: number
   uptimeMs: number
 }
 
@@ -106,7 +109,9 @@ export interface GameHub {
   readonly rooms: ReadonlyMap<string, RoomInfo>
   /** Fresh aggregate gauges and lifetime counters. Contains no player data. */
   stats(): HubStats
-  /** Stop new upgrades, drain WebSockets and release rooms. Leaves HTTP(S) open. */
+  /** Allow only held-seat resumes until rooms empty or timeout (0–3600000 ms, default 30000). Leaves HTTP(S) open. */
+  drain(ms?: number): Promise<void>
+  /** Cut short any drain, stop upgrades and release rooms. Leaves HTTP(S) open. */
   close(): Promise<void>
 }
 
