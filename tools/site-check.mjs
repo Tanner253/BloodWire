@@ -31,7 +31,14 @@ try {
   page.setDefaultTimeout(5500)
   page.on('pageerror',e=>errors.push(String(e)))
   page.on('response',r=>{if(r.status()>=400)errors.push([r.url(),r.status()])})
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{
+    value:{writeText:async text=>{window.copiedText=text}}
+  }))
   await page.goto(url)
+  assert.equal(await page.getAttribute('#contract a','href'),'https://x.com/wagmidevsol/status/2138427479081791567')
+  await page.click('#copyCA')
+  assert.equal(await page.evaluate(()=>window.copiedText),'A8p8VELPqzyfezs5UF51UMJepE4vxQbq1YTCWVX5pump')
+  assert.equal(await page.innerText('#copyCA span'),'Copied')
   await page.waitForSelector('#fire:enabled')
   await page.waitForSelector('#matrix button')
   await page.evaluate(()=>document.fonts.ready)

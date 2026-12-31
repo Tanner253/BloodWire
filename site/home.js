@@ -1,5 +1,22 @@
 const $=id=>document.getElementById(id)
 const dialog=$('cinema')
+let copyReset
+$('copyCA').onclick=async()=>{
+  const label=$('copyCA').querySelector('span')
+  try{
+    await navigator.clipboard.writeText($('ca').textContent)
+    label.textContent='Copied'
+  }catch{
+    const range=document.createRange()
+    range.selectNodeContents($('ca'))
+    const selection=getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    label.textContent='Selected'
+  }
+  clearTimeout(copyReset)
+  copyReset=setTimeout(()=>label.textContent='Copy',2000)
+}
 $('watch').onclick=()=>{
   dialog.showModal()
   dialog.querySelector('video').play().catch(()=>{})

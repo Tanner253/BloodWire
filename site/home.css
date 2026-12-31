@@ -18,6 +18,21 @@ header,footer,.rail,.integrations,.bio{justify-content:space-between}
 header{padding-block:21px;border-bottom:1px solid var(--line)}
 .brand{font:400 32px/1 Poster,Impact,sans-serif;letter-spacing:-.018em;gap:7px}
 .brand img{width:45px}
+.dispatch,.dispatch div,.dispatch a,#copyCA{display:flex;align-items:center;gap:10px}
+.dispatch{justify-content:space-between;border-bottom:1px solid var(--line);font-size:13px;padding:5px 0}
+.dispatch a{font-weight:700;min-height:34px}
+.dispatch a svg,.dispatch b,#copyCA{color:#ff6a5d}
+.dispatch div{min-width:0}
+.dispatch code{user-select:all;color:#d6c9bb;overflow-wrap:anywhere}
+#copyCA{gap:6px;min-height:34px;justify-content:end;min-width:68px;font-size:12px}
+#copyCA:hover{color:var(--paper)}
+@media(max-width:740px){
+ .dispatch{display:grid;grid-template-columns:auto 1fr auto;gap:0;font-size:12px;padding:5px 0 9px}
+ .dispatch div{display:contents}
+ .dispatch code{grid-area:2/2/3/4;font-size:clamp(10px,2.96vw,13px);line-height:1.65}
+ .dispatch b{grid-area:2/1;margin-right:10px}#copyCA{grid-area:1/3}
+ .dispatch a{grid-area:1/1/2/3}
+}
 nav{gap:clamp(18px,2.6vw,48px);font-size:14px}
 .git{border:1px solid #564e47;padding:8px 13px;gap:9px}
 .hero,.story,.rangeSection,.start{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:2%}
