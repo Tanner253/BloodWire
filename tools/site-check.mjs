@@ -9,7 +9,7 @@ import {startPresence} from './presence.mjs'
 
 const root=resolve(import.meta.dirname,'..')
 const types={'.vtt':'text/vtt','.js':'text/javascript','.css':'text/css','.html':'text/html','.wasm':'application/wasm',
-  '.mp4':'video/mp4','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'}
+  '.jpg':'image/jpeg','.mp4':'video/mp4','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'}
 const server=createServer(async(req,res)=>{
   let path=req.url.slice('/BloodWire/'.length).split('?')[0]; if(!path||path.endsWith('/'))path+='index.html'
   try{
@@ -69,6 +69,8 @@ try {
   await page.selectOption('#task','doctor')
   await page.click('#copy')
   assert.equal(await page.evaluate(()=>window.copiedText),'node cli.mjs doctor')
+  await page.selectOption('#task','restart')
+  assert.equal(await page.innerText('#commands'),'node cli.mjs doctor\nnode cli.mjs restart-test')
   await page.selectOption('#task','game')
   assert.match(await page.innerText('#commands'),/init my-game\nnode cli.mjs dev my-game/)
   await page.click('#repeatTest')
@@ -232,6 +234,36 @@ try {
     await page.screenshot({path:resolve(root,'site/lab/art/social.png')})
   }
   assert.deepEqual(errors,[])
+  await page.goto(url+'restart/')
+  await page.waitForSelector('#inspection:visible')
+  await page.evaluate(()=>document.fonts.ready)
+  const run=JSON.parse(await readFile(resolve(root,'site/restart/run.json'),'utf8'))
+  assert.equal(await page.innerText('#offline'),run.offlineMs+' ms')
+  assert.equal(await page.innerText('#resume'),run.recoveryMs+' ms')
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:900})
+    await audit(page,'restart '+width)
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  }
+  for(const phase of ['before','restored','after']){
+    await page.locator('[data-state='+phase+']').press('Enter')
+    assert.equal(await page.innerText('#tick'),'Tick '+run[phase].tick)
+    const cells=await page.locator('#players tr').evaluateAll(rows=>rows.map(row=>[...row.cells].map(c=>c.textContent)))
+    assert.deepEqual(cells,run[phase].players.map(p=>[p.id.toUpperCase(),
+      [p.x,p.y].map(x=>Number(x.toFixed(1))).join(', '),String(p.score),String(p.ack)]))
+  }
+  await page.locator('#seek').press('Home')
+  assert.equal(await page.innerText('#tick'),'Tick '+run.frames[0].tick)
+  await page.evaluate(async()=>{
+    const v=document.querySelector('video')
+    v.muted=true
+    v.textTracks[0].mode='showing'
+    await v.play()
+  })
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>0 &&
+    document.querySelector('video').textTracks[0].cues?.length===document.querySelectorAll('#words li').length)
+  assert.deepEqual(errors,[])
+  await page.setViewportSize({width:1440,height:900})
   relay=await startPresence({port:0})
   await page.goto(relay.url)
   await page.waitForFunction(()=>document.querySelector('#title').textContent.startsWith('Room '))

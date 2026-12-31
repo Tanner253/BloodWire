@@ -4,6 +4,8 @@
 !package-lock.json
 !host.mjs
 !tickets.mjs
+!restart.mjs
+!recovery-store.mjs
 !game.mjs
 !hub.mjs
 !web/client.js

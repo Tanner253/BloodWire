@@ -1,4 +1,4 @@
-# BloodWire 0.5.1 · Multiplayer DevKit
+# BloodWire 0.6.0 · Multiplayer DevKit
 
 Start a four-player game, reproduce a scoring bug and test your fix against the same inputs. Spark Rush includes a browser game, Godot and Unity samples, and a native Blood pilot. A single Node.js server owns the rules and scores.
 
@@ -99,7 +99,7 @@ Leave the game running. Use `ws://127.0.0.1:8791/wire` locally. An empty room cr
 The npm SDK ships as a **local tarball**. In another Node ESM project, point npm to the extracted file. The following example assumes the DevKit is in a sibling folder called `BloodWire`.
 
 ```sh
-npm install ../BloodWire/bloodwire-0.5.1.tgz
+npm install ../BloodWire/bloodwire-0.6.0.tgz
 npx bloodwire init arena
 npx bloodwire dev arena
 ```
@@ -119,4 +119,4 @@ For a private deployment, follow the [certificate and Docker Compose instruction
 
 Blood provides input coding, ordering, expiry, prediction bounds, jitter estimates and simulated transport conditions through WebAssembly. Node.js runs the clock, WebSockets and JavaScript rules. The browser predicts movement and interpolates remote players. The engine samples display server snapshots.
 
-Rooms and ticket reservations live in one process and end on restart. You supply login and room permissions. Persistent worlds, managed relay, NAT traversal and cross-server matchmaking are outside this SDK. Measure your actual game with [the benchmark](BENCH.md) before choosing a client limit.
+Rooms and ticket reservations live in memory by default. Enable [encrypted restart recovery](RESTART.md) on a single host with persistent storage. Try `node cli.mjs restart-test` to see two clients reclaim a match. You supply login and room permissions. Persistent worlds, managed relay, NAT traversal and cross-server matchmaking are outside this SDK. Measure your actual game with [the benchmark](BENCH.md) before choosing a client limit.

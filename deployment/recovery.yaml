@@ -1,0 +1,39 @@
+# Layer this over compose.yaml. Compose replaces the entire command list.
+services:
+  playtest:
+    command:
+      - template
+      - --public
+      - --bind
+      - 0.0.0.0
+      - --origin
+      - "${PLAY_ORIGIN:-https://localhost:9443}"
+      - --cert
+      - /run/secrets/certificate
+      - --key
+      - /run/secrets/private_key
+      - --drain-ms
+      - "0"
+      - --recovery-dir
+      - /var/lib/bloodwire/recovery
+      - --game-version
+      - "${PLAY_GAME_VERSION:?Set PLAY_GAME_VERSION to the checkpoint-compatible game version}"
+      - --rejoin-ms
+      - "${PLAY_REJOIN_MS:-30000}"
+    environment:
+      BLOODWIRE_RECOVERY_KEY_FILE: /run/secrets/recovery_key
+    secrets:
+      - recovery_key
+    volumes:
+      - type: volume
+        source: matches
+        target: /var/lib/bloodwire
+    restart: "on-failure:3"
+
+volumes:
+  matches:
+    driver: local
+
+secrets:
+  recovery_key:
+    file: "${PLAY_RECOVERY_KEY_FILE:?Set PLAY_RECOVERY_KEY_FILE to a separate private recovery key file}"

@@ -4,9 +4,15 @@
 
 **Open-source multiplayer netcode for small games.** Check a shot against the tick a player saw, restore a seat after a disconnect and test both on your laptop. Bring your existing JavaScript game server or start a room with clients in Unity, Godot, the browser and native Blood.
 
-[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.5.1/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
+[Try the firing range](https://www.bloodwire.dev/#range) · [Replay lab](https://www.bloodwire.dev/lab/) · [Download the Windows DevKit](https://github.com/Tanner253/BloodWire/releases/download/v0.6.0/BloodWire-DevKit.zip) · [Install the JS SDK](INTEGRATION.md) · [Watch the trailer](https://www.bloodwire.dev/trailer.mp4)
 
-**0.5.1 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+**0.6.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
+
+## Restart a server mid-match
+
+[Watch the 24-second test and inspect the snapshots](https://www.bloodwire.dev/restart/) · [Set up recovery](RESTART.md)
+
+Run `npx bloodwire restart-test` after installing the SDK, or `node cli.mjs restart-test` in the kit. Two clients score, the test kills its own host process, then a new process has to recover the room, restore both players and accept fresh movement. Add `--graceful` to try a planned shutdown.
 
 ## Check your setup
 
@@ -123,7 +129,7 @@ The [binary input format](wirecore/PROTOCOL.md) takes **12 bytes**. Our [repeata
 
 This release targets prototypes, automated tests and small invited playtests. [Private hosting](deployment/README.md) supports TLS, single-use tickets or shared join keys, origin checks, capacity limits, health checks and optional aggregate metrics. Development mode is for your own machine or a trusted LAN.
 
-- Rooms live in one process. A restart ends matches. A brief transport drop can recover a seat for 4.5 seconds by default. Reloading a page loses the in-memory resume credential.
+- Rooms live in one process. Opt in to [checkpoints](RESTART.md) to resume the latest saved state on the same disk after a compatible restart. A brief transport drop can recover a seat for 4.5 seconds by default. Reloading a page loses the in-memory resume credential.
 - [Single-use tickets](TICKETS.md) let your account backend authorize one player per invitation. A shared key admits anyone who knows it. Player accounts, persistent inventory and purchase verification remain your responsibility.
 - The sample native Blood pilot uses local plaintext WebSockets. Unity WebGL, exported console builds, public internet capacity and production uptime are unverified.
 - Existing engine physics and game rules need explicit integration. Teams with mature networking should evaluate a small isolated feature before considering migration.

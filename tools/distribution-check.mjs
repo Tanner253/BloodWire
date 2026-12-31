@@ -45,6 +45,7 @@ try{
   const shim=join(project,'node_modules','.bin',process.platform==='win32'?'bloodwire.cmd':'bloodwire')
   await stat(shim)
   verify(project,cli)
+  node(project,cli,'restart-test')
   node(project,cli,'init','my-game')
   verify(project,cli,'my-game')
   node(project,cli,'playtest','my-game')

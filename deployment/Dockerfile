@@ -8,11 +8,13 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=runtime-deps /app/node_modules/ws/ ./node_modules/ws/
-COPY package.json host.mjs hub.mjs game.mjs tickets.mjs ./
+COPY package.json host.mjs hub.mjs game.mjs tickets.mjs recovery-store.mjs restart.mjs ./
 COPY web/client.js web/wire.js web/core.js web/pins.js web/wirecore.wasm ./web/
 COPY template/game.mjs ./template/
 COPY template/public/index.html template/public/main.js template/public/art.js template/public/move.js template/public/style.css ./template/public/
 COPY deployment/health.mjs ./deployment/
+# A new Compose volume copies this owner-only subdirectory on first mount.
+RUN install -d -m 0700 -o node -g node /var/lib/bloodwire/recovery
 USER node
 EXPOSE 9443
 STOPSIGNAL SIGTERM

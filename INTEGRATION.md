@@ -1,13 +1,13 @@
 # Add multiplayer to a game
 
-[BloodWire](https://www.bloodwire.dev/) 0.5.1 is an alpha SDK. The game owns the world, player state and rules. BloodWire runs a 60 Hz simulation, delivers inputs and snapshots, and holds seats during short disconnects. Keep credentials and other private data out of player state, events and the world.
+[BloodWire](https://www.bloodwire.dev/) 0.6.0 is an alpha SDK. The game owns the world, player state and rules. BloodWire runs a 60 Hz simulation, delivers inputs and snapshots, and holds seats during short disconnects. Keep credentials and other private data out of player state, events and the world.
 
 ## Install and start
 
 Use Node.js 22.14 or newer. Install the local npm tarball shipped with the DevKit in an ESM project. Adjust the path to the extracted file. This version has no npm registry release.
 
 ```sh
-npm install ../BloodWire/bloodwire-0.5.1.tgz
+npm install ../BloodWire/bloodwire-0.6.0.tgz
 npx bloodwire init arena
 npx bloodwire dev arena
 ```
@@ -130,7 +130,7 @@ Read `hub.stats()` for aggregate counters. On shutdown, stop accepting connectio
 
 Use `game.status` to distinguish reconnecting from offline. After a disconnect, `game.latest` and `game.sample()` return `null` until a fresh snapshot arrives. Clear held keys and pointer targets on disconnect. Inputs received while offline are ignored. Show a reconnect indicator if you keep the last rendered frame. A new `online` event means the server has accepted a seat. Wait for a fresh `frame` before rendering and compare the player ID with the previous ID before assuming a seat survived.
 
-After the first join, the JavaScript client watches for stalled connections. With automatic reconnect enabled, `reconnectTimeoutMs` defaults to 3000. If messages stop or a retry never receives a welcome, the client retires that socket and retries with backoff. The initial `connectGame` call has a separate `timeoutMs`. Choose the inactivity timeout with your frame interval, browser throttling and the server's seat reservation in mind. If the original process exits or the reservation expires, the seat can be lost.
+After the first join, the JavaScript client watches for stalled connections. With automatic reconnect enabled, `reconnectTimeoutMs` defaults to 3000. If messages stop or a retry never receives a welcome, the client retires that socket and retries with backoff. The initial `connectGame` call has a separate `timeoutMs`. Choose the inactivity timeout with your frame interval, browser throttling and the server's seat reservation in mind. A reservation can expire. By default, a process exit ends the match. [Opt-in recovery](RESTART.md) lets a compatible replacement on the same disk load the last committed state.
 
 For a planned stop, call `await hub.drain(30000)` or pass `--drain-ms 30000` to the TLS host. Keep routing existing players to this process while `/ready` returns 503. New seats close immediately. Existing players have up to 30 seconds to finish, including reconnects to a reserved seat. The default CLI stop is immediate. See the [deployment guide](deployment/README.md).
 
@@ -175,7 +175,7 @@ For a local screenshot and note, press **F9** in the starter, type the note and 
 - **Shared key.** Set `BLOODWIRE_JOIN_KEY_FILE` for an invited group. Every holder can create rooms and join known codes.
 - **Account tickets.** Set `BLOODWIRE_TICKET_KEY_FILE` and use [the ticket issuer](TICKETS.md) from `bloodwire/tickets` on your trusted backend. After authenticating a user and checking permission, issue one ticket for creation or a specific room. Only send the individual ticket to the client.
 
-Pass the credential as `auth` over `wss://`. Keep it out of source, logs and invitation URLs. In ticket mode a reserved seat can resume with the original ticket and the private seat token even after the admission deadline. The built-in host maintains one active or reserved seat per account. Its ticket policy applies to `host` and `host --presence`. A custom `attachGame` server needs its own authorization. Restarting ends matches.
+Pass the credential as `auth` over `wss://`. Keep it out of source, logs and invitation URLs. In ticket mode a reserved seat can resume with the original ticket and the private seat token even after the admission deadline. The built-in host maintains one active or reserved seat per account. Its ticket policy applies to `host` and `host --presence`. A custom `attachGame` server needs its own authorization. With [recovery](RESTART.md) enabled, preserve both the admission key and the separate recovery key across deploys.
 
 ## Implement another client
 

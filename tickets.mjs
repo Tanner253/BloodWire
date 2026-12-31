@@ -32,14 +32,18 @@ export function createTicketIssuer({secret} = {}) {
 }
 
 const fits = token => typeof token === 'string' && token.length <= 180
+const digest = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value)
+const validNonce = value => typeof value === 'string' && /^[A-Za-z0-9_-]{24}$/.test(value)
+function signed(secret, text, signature) {
+  return digest(signature) && timingSafeEqual(Buffer.from(sign(secret,text)),Buffer.from(signature))
+}
 function verify(secret, token, room, boot, now) {
   if (!fits(token)) return
   const parts = token.split('.')
-  if (parts.length !== 7 || parts[0] !== 'bw1' || parts[3] !== room) return
+  if (parts.length !== 7 || parts[0] !== 'bw1' || parts[3] !== room ||
+      !digest(parts[4]) || !validNonce(parts[5])) return
   const signature = parts.pop()
-  if (!/^[A-Za-z0-9_-]{43}$/.test(signature)) return
-  const expected = sign(secret,'BloodWire ticket v1\0'+parts.join('.'))
-  if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return
+  if (!signed(secret,'BloodWire ticket v1\0'+parts.join('.'),signature)) return
   const issued = Number(parts[1]), ttl = Number(parts[2])
   const expires = issued + ttl*1000
   if (!Number.isSafeInteger(issued) || !Number.isInteger(ttl) || ttl < 1 || ttl > maxTTL ||
@@ -51,30 +55,89 @@ function verify(secret, token, room, boot, now) {
 // successful seat allocation. Rejected full rooms do not burn a valid ticket.
 export function createTicketGate({secret}) {
   checkSecret(secret)
-  const boot = Date.now(), occupied = new Set(), spent = new Map()
-  let highWater = boot, swept = boot
-  return function check(auth, room) {
-    const now = highWater = Math.max(highWater, Date.now())
-    const claims = verify(secret,auth,room,boot,now)
-    if (!claims) return
-    if (now >= swept+1000 || spent.size >= maxSpent) {
-      for (const [id,expires] of spent) if (expires <= now) spent.delete(id)
-      swept = now
-    }
-    const {subject, nonce, expires} = claims
-    if (spent.size >= maxSpent || spent.has(nonce) || occupied.has(subject)) return
-    const proof = hash(auth)
+  const occupied = new Set(), spent = new Map()
+  let boot = Date.now(), highWater = boot, swept = boot
+  let restored = false, opened = false
+  const clock = () => highWater = Math.max(highWater,Date.now())
+  const seatText = (subject,proof) => 'BloodWire reservation v1\0'+subject+'.'+proof
+  const gateText = (time,entries) => 'BloodWire admissions v1\0'+JSON.stringify([time,entries])
+  function sweep(now) {
+    for (const [id,expires] of spent) if (expires <= now) spent.delete(id)
+    swept = now
+  }
+  function permit(subject, proof, claims) {
+    let held = !claims, released = false, saved
+    if (held) occupied.add(subject)
     return {
       commit() {
-        spent.set(nonce,expires)
+        if (held) return
+        if (released || occupied.has(subject) || spent.has(claims.nonce) || spent.size >= maxSpent)
+          throw Error('Ticket reservation is no longer available.')
+        spent.set(claims.nonce,claims.expires)
         occupied.add(subject)
+        held = true
+      },
+      checkpoint() {
+        if (!held) throw Error('Expected a committed ticket reservation.')
+        if (!saved) {
+          const text = proof.toString('base64url')
+          saved = {subject,proof:text,seal:sign(secret,seatText(subject,text))}
+        }
+        return {...saved}
       },
       // The hub first checks the room, reservation deadline and resume token.
       // Expiry restricts admission. It does not end an existing session.
       resume(candidate) {
-        return fits(candidate) && timingSafeEqual(proof,hash(candidate))
+        return held && fits(candidate) && timingSafeEqual(proof,hash(candidate))
       },
-      release() { occupied.delete(subject) },
+      release() {
+        if (held) occupied.delete(subject)
+        held = false
+        released = true
+      },
     }
   }
+  function check(auth, room) {
+    opened = true
+    const now = clock()
+    const claims = verify(secret,auth,room,boot,now)
+    if (!claims) return
+    if (now >= swept+1000 || spent.size >= maxSpent) sweep(now)
+    if (spent.size >= maxSpent || spent.has(claims.nonce) || occupied.has(claims.subject)) return
+    return permit(claims.subject,hash(auth),claims)
+  }
+  check.checkpoint = () => {
+    sweep(clock())
+    const entries = [...spent]
+    return {highWater,spent:entries,seal:sign(secret,gateText(highWater,entries))}
+  }
+  // Restore only during startup. A restart never reopens ordinary admission
+  // for pre-boot tickets, even when the wall clock has moved backwards.
+  check.restoreSpent = data => {
+    const time = data?.highWater, entries = data?.spent
+    if (opened || restored || !Number.isSafeInteger(time) || time < 0 ||
+        !Array.isArray(entries) || entries.length > maxSpent || Object.keys(data).length !== 3)
+      throw Error('Invalid ticket gate checkpoint.')
+    const pending = new Map()
+    for (const row of entries) {
+      if (!Array.isArray(row) || row.length !== 2 || !validNonce(row[0]) || pending.has(row[0]) ||
+          !Number.isSafeInteger(row[1]) || row[1] <= time || row[1] > time + maxTTL*1000 + 2000)
+        throw Error('Invalid spent ticket checkpoint.')
+      pending.set(row[0],row[1])
+    }
+    if (!signed(secret,gateText(time,entries),data.seal)) throw Error('Invalid ticket gate checkpoint.')
+    boot = Math.max(boot,time)
+    highWater = Math.max(highWater,boot)
+    const now = clock()
+    for (const [id,expires] of pending) if (expires > now) spent.set(id,expires)
+    restored = true
+  }
+  check.restore = data => {
+    const subject = data?.subject, proof = data?.proof
+    if (opened || !restored || !digest(subject) || !digest(proof) || Object.keys(data).length !== 3 ||
+        !signed(secret,seatText(subject,proof),data.seal) || occupied.has(subject))
+      throw Error('Invalid ticket reservation checkpoint.')
+    return permit(subject,Buffer.from(proof,'base64url'))
+  }
+  return check
 }

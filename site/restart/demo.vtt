@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.650
+[Instrumental music]
+Two players. Can their match survive a host restart?
+
+00:00:02.650 --> 00:00:06.200
+Spark Rush at tick 207.
+The score is 1 to 1.
+
+00:00:06.200 --> 00:00:09.800
+[Impact] SIGKILL. First disconnect to
+both welcome messages took 1490.1 ms.
+
+00:00:09.800 --> 00:00:14.300
+At tick 210 both seats are back.
+Their scores and positions match.
+
+00:00:14.300 --> 00:00:17.600
+Both clients verified movement
+2139.7 ms after the first disconnect.
+
+00:00:17.600 --> 00:00:19.900
+That time includes a deliberate pause
+before sending movement.
+
+00:00:19.900 --> 00:00:24.000
+Keep the recovery key separate.
+Set a persistent directory and a game version.

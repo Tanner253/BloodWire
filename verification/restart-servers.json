@@ -1,0 +1,28 @@
+{
+  "dateUTC": "2026-12-31",
+  "runtime": "Vercel Sandbox, iad1, Node 22, 1 vCPU, public WSS",
+  "clients": "Two JS SDK clients on a single Windows machine outside the sandbox",
+  "procedure": "tools/restart-check.mjs, 650 ms intentional delay between processes. Same disk and game rules, different build marker. Timings start at first observed disconnect.",
+  "runs": [
+    {
+      "mode": "SIGKILL",
+      "file": "../site/restart/run.json",
+      "log": [
+        "READY A pid 862 restored seats 0",
+        "EXIT SIGKILL pid 862 null SIGKILL",
+        "READY B pid 871 restored seats 2",
+        "EXIT SIGTERM pid 871 0 null"
+      ]
+    },
+    {
+      "mode": "SIGTERM",
+      "file": "restart-planned.json",
+      "log": [
+        "READY A pid 891 restored seats 0",
+        "EXIT SIGTERM pid 891 0 null",
+        "READY B pid 900 restored seats 2",
+        "EXIT SIGTERM pid 900 0 null"
+      ]
+    }
+  ]
+}

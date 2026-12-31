@@ -20,3 +20,6 @@ dist/
 !site/lab/engine/spark-rush.bwr
 .vercel/
 /adapters/blood/bloodwire.exe
+bloodwire.checkpoint
+bloodwire.lock
+bloodwire.lock-*

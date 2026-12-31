@@ -1,8 +1,12 @@
-# Verify BloodWire 0.5.1
+# Verify BloodWire 0.6.0
 
 Run these checks from the [BloodWire source root](https://github.com/Tanner253/BloodWire/tree/main) or the extracted DevKit with Node.js 22.14 or newer. Run `npm ci` in a fresh checkout. The Windows DevKit includes `ws` and the compiled Blood core. Install development dependencies with `npm ci` before the browser, TypeScript or cross-engine checks.
 
 The [BloodWire site](https://www.bloodwire.dev/) introduces the examples. The checks below run locally.
+
+## Replace a live game process
+
+Run `node cli.mjs restart-test`, then `node cli.mjs restart-test --graceful`. The harness creates its own temporary private storage and loopback child processes. The second process must load one room and two seats. Both clients must agree on their scores, positions, world and resumed inputs. On Windows the graceful test requests a clean shutdown over IPC. Linux uses SIGTERM. See [public WSS measurements and test procedure](RESTART.md).
 
 ## Check the site and the downloads
 

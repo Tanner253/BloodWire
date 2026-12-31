@@ -41,6 +41,16 @@ export interface JoinRequest {
 }
 
 export interface GameOptions<State extends object = object, World extends object = object> {
+  /** Opt-in single-writer recovery for JSON state on private, durable local storage. */
+  recovery?: {
+    directory: string
+    key: string
+    gameVersion: string
+    /** Window for formerly connected players after boot. Defaults to 30000 ms. */
+    rejoinMs?: number
+    /** Reject active checkpoints older than this duration. Defaults to 120000 ms. */
+    maxAgeMs?: number
+  }
   path?: string
   capacity?: number
   snapshotHz?: SnapshotHz
@@ -102,6 +112,11 @@ export interface HubStats {
   /** 1 once new seats are blocked by drain or close, otherwise 0. */
   draining: 0 | 1
   drainRemainingMs: number
+  checkpoints?: number
+  checkpointMaxMs?: number
+  restoredRooms?: number
+  restoredSeats?: number
+  recoveryFailed?: 0 | 1
   uptimeMs: number
 }
 

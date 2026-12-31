@@ -23,6 +23,7 @@ nav.addEventListener('click',event=>{
 menuState(false)
 const installCommand=$('commands').textContent.split('\n')[0]
 const tasks={
+  restart:[['restart-test'],'Look for PASS and 2/2 seats. Two local clients score, the server process dies, and a new one must restore both players and accept new movement.'],
   doctor:[[], 'Look for “Ready for local multiplayer.” Two local clients must agree on a point and a reconnect. A failure includes a suggested fix.'],
   game:[['init my-game','dev my-game'],'The new my-game folder contains your editable starter. Open the local URL and choose “Open player 2”. Press Space in the first window. Both players should see one point.'],
   range:[['range'],$('expected').textContent],

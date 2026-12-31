@@ -2,7 +2,7 @@ import {createHash, timingSafeEqual, X509Certificate} from 'node:crypto'
 import {createServer} from 'node:https'
 import {isIP} from 'node:net'
 import {lstat, readFile, readdir, realpath} from 'node:fs/promises'
-import {extname, isAbsolute, join, relative, resolve, sep} from 'node:path'
+import {dirname, extname, isAbsolute, join, relative, resolve, sep} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {attachGame} from './game.mjs'
@@ -16,10 +16,14 @@ const help = `bloodwire host <game> --cert cert.pem --key key.pem [--public]
   --public            Serve public/ and the browser SDK. These assets are public.
   --max-clients <n>   Default 32 (1–256)
   --max-rooms <n>     Default 8 (1–64)
+  --recovery-dir <path>  Private writable disk location for encrypted match recovery.
+  --game-version <id>    Required with --recovery-dir. Keep stable across compatible releases.
+  --rejoin-ms <n>        Time to reclaim previously active seats (1000–120000, default 30000).
   --drain-ms <n>      On SIGTERM or Ctrl+C, keep matches up to n ms (default 0, max 3600000).
                       Only reserved seats may reconnect. A second signal closes immediately.
 Set BLOODWIRE_TICKET_KEY_FILE for per-account admission or BLOODWIRE_JOIN_KEY_FILE
-for shared access. Direct environment values without _FILE also work. See TICKETS.md.`
+for shared access. Recovery requires a separate BLOODWIRE_RECOVERY_KEY_FILE.
+Direct environment values without _FILE also work. See TICKETS.md.`
 
 const sdk = ['client.js','wire.js','core.js','wirecore.wasm','pins.js']
 const types = {
@@ -96,6 +100,7 @@ function exactOrigin(origin) {
 export async function startHost({
   folder = '.', port = 9443, bind = '127.0.0.1', cert, key, origin, public:serve = false,
   maxClients = 32, maxRooms = 8, drainMs = 0, env = process.env, presence = false,
+  recoveryDir, gameVersion, rejoinMs,
 } = {}) {
   const loopback = bind === '127.0.0.1' || bind === '::1'
   if (!isIP(bind)) throw Error('--bind must be an IP address.')
@@ -118,6 +123,31 @@ export async function startHost({
   if (metrics && matches(metrics,shared ?? signing)) throw Error('Use separate keys for metrics and game access.')
   if (presence && serve) throw Error('Use --presence without --public.')
   const base = await realpath(folder)
+  let recovery
+  const restoreKey=await secret(env,'BLOODWIRE_RECOVERY_KEY',protectedPaths)
+  if (recoveryDir!==undefined || gameVersion!==undefined || rejoinMs!==undefined || restoreKey) {
+    if (presence) throw Error('Match recovery requires an authoritative game.')
+    if (!recoveryDir?.trim() || !gameVersion?.trim() || !restoreKey)
+      throw Error('Configure --recovery-dir, --game-version and BLOODWIRE_RECOVERY_KEY_FILE together.')
+    if ([shared,signing,monitor].includes(restoreKey)) throw Error('Use a separate recovery key.')
+    const directory=resolve(recoveryDir)
+    // Check the lexical destination and the closest existing ancestor so
+    // an alias to public/ cannot turn new checkpoints into static assets.
+    let existing=directory
+    for (;;) {
+      try { await lstat(existing); break }
+      catch(err) {
+        if (err.code!=='ENOENT' || dirname(existing)===existing) throw err
+        existing=dirname(existing)
+      }
+    }
+    for(const path of [directory,resolve(await realpath(existing),relative(existing,directory))]){
+      const rel=relative(join(base,'public'),path)
+      if (rel!=='..' && !rel.startsWith('..'+sep) && !isAbsolute(rel))
+        throw Error('Keep the recovery directory outside public/.')
+    }
+    recovery={directory,key:restoreKey,gameVersion,rejoinMs}
+  }
   const assets = serve ? await publicFiles(base,protectedPaths) : new Map()
   const game = presence ? null : (await import(pathToFileURL(join(base,'game.mjs')))).default
   const certificate = await readFile(cert)
@@ -152,10 +182,13 @@ export async function startHost({
     const json = (code,value) => send(code,JSON.stringify(value),'application/json')
     if (!sameSite(req)) return send(403)
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405)
-    if (req.url === '/health') return json(200,{ok:true})
+    if (req.url === '/health') {
+      const ok=!hub.stats().recoveryFailed
+      return json(ok?200:503,{ok})
+    }
     if (req.url === '/ready') {
-      const {clients,draining} = hub.stats()
-      const ready = !draining && clients < maxClients
+      const {clients,draining,recoveryFailed} = hub.stats()
+      const ready = !draining && !recoveryFailed && clients < maxClients
       return json(ready ? 200 : 503,{ready})
     }
     if (metrics && req.url === '/metrics') {
@@ -196,10 +229,10 @@ export async function startHost({
   }
   const makeHub = presence ? createPresenceHub : (server,opts) => attachGame(server,game,opts)
   const hub = makeHub(server,{
-    allowOrigin:allowUpgrade, allowTools:false,
+    allowOrigin:allowUpgrade, allowTools:false, recovery,
     ...(signing ? {ticketGate:createTicketGate({secret:signing})} : {authorize:({auth}) => matches(access,auth)}),
     maxRooms,maxClients,maxBufferedBytes:256*1024,maxQueuedPerClient:64,joinTimeoutMs:5000,
-    onFault:() => console.error('BloodWire stopped a room after a game error.'),
+    onFault:() => console.error('BloodWire host fault. Inspect room and recovery metrics.'),
   })
   async function shutdown() {
     stopping = true
@@ -238,13 +271,17 @@ export async function host(args = []) {
     parsed = parseArgs({args,allowPositionals:true,options:{
       cert:str,key:str,bind:str,port:str,origin:str,'max-rooms':str,'max-clients':str,'drain-ms':str,
       public:{type:'boolean'},presence:{type:'boolean'},
+      'recovery-dir':str,'game-version':str,'rejoin-ms':str,
     }})
   } catch { throw Error('Invalid host arguments. See bloodwire host --help.') }
   const {positionals, values:v} = parsed
   if (positionals.length !== (v.presence ? 0 : 1)) throw Error('Choose one game directory. See bloodwire host --help.')
   if (v['drain-ms'] !== undefined && !/^\d+$/.test(v['drain-ms'])) throw Error('--drain-ms requires milliseconds.')
+  if (v['rejoin-ms']!==undefined && !/^\d+$/.test(v['rejoin-ms'])) throw Error('--rejoin-ms requires milliseconds.')
   const drainMs = Number(v['drain-ms'] ?? 0)
   const app = await startHost({folder:positionals[0],cert:v.cert,key:v.key,bind:v.bind,
+    recoveryDir:v['recovery-dir'],gameVersion:v['game-version'],
+    rejoinMs:v['rejoin-ms']===undefined ? undefined : Number(v['rejoin-ms']),
     origin:v.origin,port:Number(v.port ?? 9443),public:v.public,presence:v.presence,drainMs,
     maxClients:Number(v['max-clients'] ?? 32),maxRooms:Number(v['max-rooms'] ?? 8)})
   let stopping = false

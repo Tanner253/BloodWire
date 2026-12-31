@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
 import { readFileSync } from 'node:fs'
 import { makeCore } from './web/core.js'
+import {openRestart} from './restart.mjs'
 
 const core = makeCore(readFileSync(new URL('./web/wirecore.wasm', import.meta.url)))
 const hubPaths = new WeakMap()
@@ -50,7 +51,7 @@ function displayName(room, name, exclude) {
 // One simulation clock per hub. The caller retains ownership of its HTTP(S)
 // server. Authorizers, join metadata and game hooks must all be synchronous.
 export function createHub(server, {
-  game=shared, validateSync, capacity=8, bots=0, allowTools=true, allowBots=true,
+  game=shared, recovery, validateSync, capacity=8, bots=0, allowTools=true, allowBots=true,
   path='/wire', snapshotHz=20, graceMs=4500, authorize, onFault, ticketGate,
   maxRooms=32, maxClients=128, maxBufferedBytes=262144, maxQueuedPerClient=128,
   joinTimeoutMs=6000, transportRandom=()=>Math.random(),
@@ -72,7 +73,28 @@ export function createHub(server, {
     if (hook !== undefined && typeof hook !== 'function') throw new TypeError('Expected a function for each hub hook')
   }
 
+  if (recovery !== undefined && (!object(recovery) || game===shared || allowTools || bots))
+    throw Error('Recovery requires an authoritative game without bots or development tools.')
   const rooms = new Map()
+  let restart, dirty=false, publish=[]
+  // All views of the next authoritative state stay private until disk commit.
+  // Group rooms due on the same simulation step into a single durable write.
+  function commit(){
+    if (!restart || restart.stats.recoveryFailed) return
+    try {
+      restart.save()
+      dirty=false
+    } catch (error) {
+      restart.stats.recoveryFailed=1
+      publish=[]
+      report(error)
+      for(const ws of sockets.clients)finish(ws,1011)
+      return
+    }
+    const ready=publish
+    publish=[]
+    for (const fn of ready) fn()
+  }
   // Keep credentials and account bindings away from room state and game hooks.
   const permits = new WeakMap()
   const sockets = new WebSocketServer({noServer:true, maxPayload:4096, perMessageDeflate:false})
@@ -92,7 +114,7 @@ export function createHub(server, {
       queued += member.queue.length
     }
     for (const ws of sockets.clients) bufferedBytes += ws.bufferedAmount
-    return {...totals, rooms:rooms.size, clients:sockets.clients.size, players, bots, reserved,
+    return {...totals,...restart?.stats, rooms:rooms.size, clients:sockets.clients.size, players, bots, reserved,
       draining:Number(drainDeadline !== null || closing),
       drainRemainingMs:closing || drainDeadline === null ? 0 : Math.max(0,Math.ceil(drainDeadline-performance.now())),
       queued, bufferedBytes, maxRooms, maxClients, uptimeMs:Math.floor(performance.now()-started)}
@@ -153,18 +175,14 @@ export function createHub(server, {
       if (!paths.has(req.url) && server.listenerCount('upgrade') === paths.size) socket.destroy()
       return
     }
-    if (closing || sockets.clients.size >= maxClients) return decline(socket,'503 Service Unavailable')
+    if (closing || restart?.stats.recoveryFailed || sockets.clients.size >= maxClients) return decline(socket,'503 Service Unavailable')
     let allowed = false
     try { allowed = sync(allowOrigin(req)) === true } catch {}
     if (!allowed) return decline(socket,'403 Forbidden')
     sockets.handleUpgrade(req,socket,head,ws => sockets.emit('connection',ws,req))
   }
-  paths.add(path)
-  hubPaths.set(server,paths)
-  server.on('upgrade', upgrade)
-
-  function createRoom() {
-    let id = code()
+  function createRoom(restoredId) {
+    let id = restoredId ?? code()
     while (rooms.has(id)) id = code()
     const room = {id,tick:0,serial:0,members:new Map(),network:{latency:0,loss:0,jitter:0},
       owner:null,game:null,epoch:0,sent:0,dropped:0}
@@ -173,9 +191,16 @@ export function createHub(server, {
       if (typeof name !== 'string' || name.length > 48) throw new Error('Invalid event name')
       const text = JSON.stringify({type:'event',name,data,tick:room.tick})
       if (Buffer.byteLength(text) > 8192) throw new RangeError('Event exceeds 8 KiB')
-      for (const p of room.members.values()) if (p.ws && (to === undefined || p.id === to)) send(p.ws,text)
+      for (const p of room.members.values()) if (p.ws && (to === undefined || p.id === to)) {
+        const peer=p.ws
+        if (!restart) send(peer,text)
+        else {
+          if (publish.length>=maxClients*128) throw Error('Pending event limit reached')
+          publish.push(()=>{ if (p.ws===peer && rooms.has(room.id)) send(peer,text) })
+        }
+      }
     }
-    room.game = sync(game({core,emit,room:id}))
+    room.game = sync(game({core,emit,room:id,restoring:restoredId!==undefined}))
     rooms.set(id,room)
     return room
   }
@@ -199,11 +224,14 @@ export function createHub(server, {
   }
   function remove(r,m) {
     if (!r.members.delete(m.id)) return
+    if (restart) dirty=true
     permits.get(m)?.release()
     permits.delete(m)
     release(m)
     if (r.owner === m.id) r.owner = [...r.members.values()].find(p => p.ws)?.id || null
-    sync(r.game.leave(m.id))
+    // Replacing a host suspends occupied seats. Calling the game's leave
+    // hook could liquidate inventory or settle a match that will resume.
+    if (!(restart && closing)) sync(r.game.leave(m.id))
   }
   function dispose(r,error) {
     if (!r || !rooms.delete(r.id)) return
@@ -257,6 +285,7 @@ export function createHub(server, {
   function message(ws,r,m,msg) {
     const malformed = () => { totals.malformed++ }
     const valid = () => m.ws === ws && r.members.has(m.id)
+    if (restart && msg.type!=='ping' && [...r.members.values()].some(p=>p.waiting)) return
     if (msg.type === 'ping') {
       const time = msg.time
       if (!Number.isFinite(time)) return malformed()
@@ -269,8 +298,8 @@ export function createHub(server, {
       const {seq,x,y,buttons=0} = msg
       deliver(r,m,() => {
         if (!valid() || !core.accept(m.seq,seq)) { totals.staleDrops++; return }
-        m.x = clamp(x,-1,1)
-        m.y = clamp(y,-1,1)
+        m.x = clamp(x,-1,1) || 0
+        m.y = clamp(y,-1,1) || 0
         m.seq = seq
         m.applied = r.tick
         m.buttons = buttons
@@ -344,6 +373,7 @@ export function createHub(server, {
       clearTimeout(closingTimers.get(ws))
       if (m?.ws !== ws) return
       release(m)
+      if (restart && !closing) dirty=true
       if (graceMs === 0) {
         try { expire(r,performance.now()) } catch (err) { dispose(r,err) }
       }
@@ -400,12 +430,16 @@ export function createHub(server, {
         if (!reserved || reserved.ws || reserved.expires <= now || now >= drainDeadline)
           return reject(ws,'Server is draining. New seats are closed.')
       }
+      if (restart && !key && msg.token!=null) return deny()
       if (!key && rooms.size >= maxRooms) return reject(ws,'Server is full. Close an unused room.')
       r = key ? rooms.get(key) : createRoom()
       if (!r || (key && expire(r,performance.now())))
         return reject(ws,'That room has closed. Create a new room or check the code.')
       m = [...r.members.values()].find(p => !p.bot && p.token === msg.token)
       if (reserved && m !== reserved) return deny()
+      if (restart && !m && msg.token!=null) return deny()
+      if (restart && !m && [...r.members.values()].some(p=>p.waiting))
+        return reject(ws,'Match is recovering. Wait for the original players.')
       if (!m) {
         if (r.members.size >= capacity) {
           const bot = [...r.members.values()].reverse().find(p => p.bot)
@@ -421,6 +455,7 @@ export function createHub(server, {
         if (previous) reject(previous,'Session resumed on another connection.')
       }
       m.ws = ws
+      if(restart)m.waiting=false
       m.expires = Infinity
       if (permit) {
         permit.commit()
@@ -431,12 +466,16 @@ export function createHub(server, {
         for (let i=0; i<Math.min(bots,capacity-1); i++) add(r,'Bot',true)
       }
       clearTimeout(timeout)
+      if (restart) {
+        commit()
+        if (restart.stats.recoveryFailed) return
+      }
       send(ws,{...extra,type:'welcome',id:m.id,room:r.id,token:m.token,owner:r.owner===m.id,
         network:r.network,capacity,tickHz:60,snapshotHz,tools:allowTools,binaryInput:!r.game.sync,seq:m.seq,update:m.update || 0})
     }
 
     ws.on('message',(buf,binary) => {
-      if (closing || ws.readyState !== WebSocket.OPEN) return
+      if (closing || restart?.stats.recoveryFailed || ws.readyState !== WebSocket.OPEN) return
       totals.bytesIn += buf.length
       const now = performance.now()
       if (now - bucket >= 1000) { bucket=now; rate=actions=0 }
@@ -478,6 +517,9 @@ export function createHub(server, {
 
   function tick(r,now) {
     if (expire(r,now)) return
+    // Hold the clock until the original connected roster has rejoined or
+    // its restart window expires. No catch-up ticks run for the outage.
+    if (restart && [...r.members.values()].some(m=>m.waiting)) return
     if (!r.owner) r.owner = [...r.members.values()].find(p => p.ws)?.id || null
     for (const m of r.members.values()) flush(m,now)
     sync(r.game.step(++r.tick,r.members))
@@ -487,21 +529,35 @@ export function createHub(server, {
       network:r.network,owner:r.owner,sent:r.sent,dropped:r.dropped})
     const bytes = Buffer.byteLength(frame)
     if (bytes > 131072) throw new RangeError('Snapshot exceeds 128 KiB')
-    totals.frames++
-    for (const m of r.members.values()) if (m.ws?.readyState === WebSocket.OPEN) {
-      deliver(r,m,() => {
-        if (tick <= m.lastFrame) { totals.staleDrops++; return }
-        if (send(m.ws,frame,bytes)) m.lastFrame = tick
-      },'snapshot')
+    function broadcast(){
+      totals.frames++
+      for (const m of r.members.values()) if (m.ws?.readyState === WebSocket.OPEN) {
+        deliver(r,m,() => {
+          if (tick <= m.lastFrame) { totals.staleDrops++; return }
+          if (send(m.ws,frame,bytes)) m.lastFrame = tick
+        },'snapshot')
+      }
     }
+    if(restart)publish.push(broadcast)
+    else broadcast()
   }
+
+  if (recovery) restart=openRestart(recovery,{rooms,createRoom,permits,ticketGate,capacity,maxRooms,maxClients})
+  paths.add(path)
+  hubPaths.set(server,paths)
+  server.on('upgrade', upgrade)
   let next = performance.now()
   const clock = setInterval(() => {
+    if (closing || restart?.stats.recoveryFailed) return
     const now = performance.now()
     next = Math.max(next,now-100)
     while (next <= now) {
       for (const r of rooms.values()) {
         try { tick(r,now) } catch (err) { dispose(r,err) }
+      }
+      if (restart && (dirty || publish.length) && !closing) {
+        commit()
+        if (restart.stats.recoveryFailed) return
       }
       next += 1000/60
     }
@@ -525,6 +581,12 @@ export function createHub(server, {
     paths.delete(path)
     if (!paths.size) hubPaths.delete(server)
     server.off('close',close)
+    if (restart) {
+      // Keep the original image when a replacement could not bind or no
+      // client returned yet. In particular, do not reset its age on retries.
+      if (dirty || (rooms.size && (restart.stats.checkpoints || !restart.stats.restoredRooms))) commit()
+      restart.close()
+    }
     for (const room of rooms.values()) dispose(room)
     for (const ws of sockets.clients) finish(ws,1001)
     const deadline = setTimeout(() => {

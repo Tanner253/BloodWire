@@ -4,9 +4,10 @@ import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
 
-const help = `BloodWire 0.5  ·  multiplayer development kit
+const help = `BloodWire 0.6  ·  multiplayer development kit
   bloodwire doctor [my-game]      Check the installation, starter multiplayer and optional web project
   bloodwire soak --rooms 4        Exercise concurrent local rooms and reconnects
+  bloodwire restart-test          Replace a local server mid-match, then verify progress and inputs
   bloodwire range                 Play the multiplayer hit registration demo
   bloodwire sweep my-game         Run seeded network and recovery tests in CI
   bloodwire presence              Share transforms without game server code on port 8792
@@ -22,6 +23,12 @@ const help = `BloodWire 0.5  ·  multiplayer development kit
 
 async function main([command,...args]) {
   if (!command || ['--help','-h','help'].includes(command))return console.log(help)
+  if (command==='restart-test') {
+    const {values}=parseArgs({args,options:{graceful:{type:'boolean'},help:{type:'boolean'}}})
+    if (values.help) return console.log('bloodwire restart-test [--graceful]  Run two clients against replaceable loopback hosts.')
+    const {runRestartCheck}=await import('./tools/restart-check.mjs')
+    return runRestartCheck(values.graceful?'SIGTERM':'SIGKILL')
+  }
   if (command==='doctor') {
     const {doctor} = await import('./tools/doctor.mjs')
     process.exitCode = await doctor(args)
