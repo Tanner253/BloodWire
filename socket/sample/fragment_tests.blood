@@ -1,0 +1,143 @@
+namespace receipt
+
+test "a Ping between UTF-8 bytes leaves the text fragment intact" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        for at in [1u64, 2u64] {
+            peer.begin_text("✓", at)?
+            let busy = try { peer.begin_binary([1, 2], 1)?; false } catch {
+                wiretest.Error.Paused => true,
+                err => fail err,
+            }
+            assert busy
+            peer.ping([0, 255])?
+            assert client.next_event(wiretest.after(100))? == .Some(.Ping([0, 255]))
+            peer.expect_pong([0, 255])?
+            peer.resume()?
+            assert client.next_event(wiretest.after(100))? == .Some(.Message(.Text("✓")))
+        }
+        assert peer.requests() == 2
+        assert !peer.has_request()?
+    }
+}
+
+test "125 and 126 byte fragments preserve both sides of the length boundary" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        for at in [125u64, 126u64] {
+            let data: Vec<u8> = Vec.filled(251, 0)
+            data[at - 1] = 128
+            data[at] = 255
+            peer.begin_binary(data.view_of(), at)?
+            peer.resume()?
+            assert client.next_event(wiretest.after(100))? == .Some(.Message(.Binary(data)))
+        }
+        let duplicate = try { peer.resume()?; false } catch {
+            wiretest.Error.NotPaused => true,
+            err => fail err,
+        }
+        assert duplicate
+    }
+}
+
+test "invalid splits and oversized messages leave the wire idle" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        for at in [0u64, 3u64, 4u64] {
+            let rejected = try { peer.begin_text("✓", at)?; false } catch {
+                wiretest.Error.InvalidSplit { split, size } => split == at && size == 3,
+                err => fail err,
+            }
+            assert rejected
+        }
+        let data: Vec<u8> = Vec.filled(wiretest.LIMIT + 1, 42)
+        let large = try { peer.begin_binary(data.view_of(), 128)?; false } catch {
+            wiretest.Error.TooLarge => true,
+            err => fail err,
+        }
+        assert large
+        peer.text("ok")?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Text("ok")))
+    }
+}
+
+test "Ping respects the control frame limit and cannot interrupt a raw byte cut" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        let oversized: Vec<u8> = Vec.filled(126, 1)
+        let large = try { peer.ping(oversized.view_of())?; false } catch {
+            wiretest.Error.TooLarge => true,
+            err => fail err,
+        }
+        assert large
+        let pulse: Vec<u8> = Vec.filled(125, 255)
+        peer.ping(pulse.view_of())?
+        assert client.next_event(wiretest.after(100))? == .Some(.Ping(pulse.clone()))
+        peer.expect_pong(pulse.view_of())?
+        peer.text("coins", .Some(3))?
+        let blocked = try { peer.ping([1])?; false } catch {
+            wiretest.Error.Paused => true,
+            err => fail err,
+        }
+        assert blocked
+        peer.resume()?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Text("coins")))
+        assert !peer.has_request()?
+    }
+}
+
+test "expect_pong checks both opcode and payload and consumes one frame per attempt" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        client.send_binary([9], wiretest.after(100))?
+        client.send_pong([8], wiretest.after(100))?
+        client.send_pong([9], wiretest.after(100))?
+        for _ in 0..2 {
+            let wrong = try { peer.expect_pong([9])?; false } catch {
+                wiretest.Error.UnexpectedRequest => true,
+                err => fail err,
+            }
+            assert wrong
+        }
+        peer.expect_pong([9])?
+        assert peer.requests() == 3
+        assert !peer.has_request()?
+    }
+}
+
+test "disconnect discards the continuation and disables further frames" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        peer.begin_binary([1, 2], 1)?
+        peer.disconnect()?
+        let stopped = try { peer.resume()?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert stopped
+        let silent = try { peer.ping([1])?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert silent
+        let ended = try { peer.begin_text("ok", 1)?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert ended
+        assert client.next_event(wiretest.after(100))? == .Some(.Closed(.Abnormal))
+        assert client.next_event(wiretest.after(100))? is .None
+    }
+}

@@ -1,10 +1,15 @@
 const el = id => document.getElementById(id)
 const modes = [...document.querySelectorAll('[data-mode]')]
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const matrix = el('matrix')
+const snapshot = !!matrix
 const payload = 'receipt ✓'
 const frame = [0x81, 11, ...new TextEncoder().encode(payload)]
 const legend = ['FIN', 'LEN', ...'receipt', '␣', '└', '✓', '┘']
-const cells = frame.map((value, i) => {
+const size = snapshot ? 1024 : frame.length
+const minCut = snapshot ? 1 : 0
+const maxCut = size - minCut
+const cells = snapshot ? [] : frame.map((value, i) => {
   const cell = document.createElement('span')
   const hex = document.createElement('b')
   const label = document.createElement('small')
@@ -20,6 +25,11 @@ const human = {
   timeout: 'timeout',
   [payload]: payload,
   abnormal: 'abnormal close',
+  fragment: 'first frame',
+  ping: 'Ping',
+  pong: 'Pong',
+  drop: 'disconnect',
+  complete: 'snapshot',
 }
 const traces = new Map()
 let mode = 'eof', run, started = null, display = {}, visible = true
@@ -28,11 +38,33 @@ let nextFrame = 0, lastFrame = 0, ambientUntil = 0
 function key(cut, type) { return type + '-' + cut }
 function bytes(n) { return n + (n === 1 ? ' byte' : ' bytes') }
 
+// One column-major cell per payload byte. Keep the exact count at both
+// extremes even when several bytes share a column on small screens.
+function paintBytes(n) {
+  if (!matrix || !run) return
+  const context = matrix.getContext('2d')
+  if (!context) return
+  const rows = matrix.width < 650 * Math.min(devicePixelRatio || 1, 2) ? 16 : 8
+  const dx = matrix.width / (size / rows)
+  const dy = matrix.height / rows
+  context.clearRect(0, 0, matrix.width, matrix.height)
+  for (let i = 0; i < size; i++) {
+    context.fillStyle = i >= n ? '#463130' : i >= run.cut ? '#7ce9bc' : '#ff594a'
+    context.fillRect(Math.floor(i / rows) * dx, (i % rows) * dy, dx * .72, dy * .71)
+  }
+}
+
 function setView(state, label, n, eventCount) {
   if (state !== display.state) el('demo').dataset.state = state
   if (label !== display.label) el('result').textContent = label
-  if (n !== display.n) el('counter').textContent = String(n).padStart(2, '0')
+  if (snapshot) {
+    if (eventCount !== display.eventCount) {
+      el('counter').textContent = eventCount >= 3 ? 'Pong sent.' : eventCount === 2 ? 'Ping in.' : 'Open.'
+      el('demo').dataset.pong = String(eventCount >= 3)
+    }
+  } else if (n !== display.n) el('counter').textContent = String(n).padStart(2, '0')
   if (state !== display.state || n !== display.n || run !== display.run) {
+    paintBytes(n)
     cells.forEach((cell, i) => {
       cell.className = i >= n ? 'missing' : i >= run.cut ? 'resumed' : ''
     })
@@ -50,7 +82,13 @@ function setView(state, label, n, eventCount) {
 }
 
 function describe() {
-  const missing = frame.length - run.cut
+  const missing = size - run.cut
+  if (snapshot) {
+    const sent = 'The client sent a Pong after ' + bytes(run.cut) + '. '
+    if (!run.snapshots) return sent + 'The connection dropped before the last ' + bytes(missing) + ' arrived. The game received no snapshot.'
+    return sent + 'After a ' + run.timeMs + ' ms virtual timeout, the final ' + bytes(missing) +
+      ' completed one byte-perfect snapshot.'
+  }
   if (!missing) return 'All 13 bytes arrived before the connection closed. The client received one complete receipt.'
   if (run.timeMs) return 'The read timed out after ' + run.timeMs + ' ms. The ' +
     (missing === 1 ? 'last byte' : 'remaining ' + bytes(missing)) +
@@ -62,6 +100,21 @@ function playback(playing) {
   el('demo').dataset.playing = String(playing)
   el('play').querySelector('span').textContent = playing ? 'Stop' : 'Replay'
   el('play').querySelector('path').setAttribute('d', playing ? 'M2 2H14V14H2Z' : 'M2 1 15 8 2 15Z')
+}
+
+function renderSnapshotCase() {
+  const title = 'snapshot split at ' + run.cut + ' with ' + run.mode
+  el('case-code').textContent = `namespace receipt
+
+test "${title}" {
+    let result = snapshot_trial(${run.cut}, ${run.mode === 'pause'})?
+    assert result.pong
+    assert result.snapshots == ${run.snapshots}
+    assert result.timeMs == ${run.timeMs}
+}`
+  el('case-label').textContent = title
+  el('copy-case').textContent = 'Copy test'
+  el('case').hidden = false
 }
 
 // The whole frame has already arrived at cut 13, so there is nothing to resume.
@@ -108,8 +161,10 @@ function renderCase() {
 function finish() {
   started = null
   playback(false)
-  const ok = run.receipts === 1
-  setView(ok ? 'ok' : 'lost', ok ? '1 receipt.' : 'No receipt.', ok ? frame.length : run.cut, run.events.length)
+  const delivered = snapshot ? run.snapshots : run.receipts
+  const label = snapshot ? (delivered ? '1 snapshot.' : 'No snapshot.') :
+    (delivered ? '1 receipt.' : 'No receipt.')
+  setView(delivered ? 'ok' : 'lost', label, delivered ? size : run.cut, run.events.length)
   el('summary').textContent = describe()
   draw(motion.matches ? 0 : performance.now() / 1000)
 }
@@ -117,22 +172,45 @@ function finish() {
 function select(n, type = mode) {
   mode = type
   run = traces.get(key(n, type))
-  el('back').disabled = n === 0
-  el('next').disabled = n === frame.length
-  el('chosen').textContent = bytes(n)
+  el('share').textContent = 'Copy case link'
+  el('back').disabled = n === minCut
+  el('next').disabled = n === maxCut
   el('cut').value = n
-  el('cut').setAttribute('aria-valuetext', bytes(n) + ' of 13 before interruption')
-  el('demo').style.setProperty('--offset', n * 100 / frame.length + '%')
   for (const button of modes) button.setAttribute('aria-pressed', button.dataset.mode === mode)
-  renderCase()
+  if (snapshot) {
+    el('chosen').textContent = n + ' B'
+    el('remaining').textContent = (size - n) + ' B'
+    el('cut').setAttribute('aria-valuetext', bytes(n) + ' in the first frame, ' + bytes(size - n) + ' remaining')
+    renderSnapshotCase()
+  } else {
+    el('chosen').textContent = bytes(n)
+    el('cut').setAttribute('aria-valuetext', bytes(n) + ' of 13 before interruption')
+    renderCase()
+  }
+  el('demo').style.setProperty('--offset', n * 100 / size + '%')
   ambientUntil = performance.now() + 4600
   finish()
   wake()
 }
 
+function playSnapshot(t) {
+  if (t < 1) return setView('send', 'Waiting.', Math.floor(t * run.cut), 0)
+  if (t < 1.6) return setView('send', 'Waiting.', run.cut, 1)
+  if (t < 2.2) return setView('send', 'Waiting.', run.cut, 2)
+  if (t < 3.1) return setView('wait', 'Waiting.', run.cut, 3)
+  if (!run.snapshots) return finish()
+  if (t < 3.95) return setView('wait', 'Timed out.', run.cut, 4)
+  if (t < 4.85) {
+    const count = run.cut + Math.floor((t - 3.95) / .9 * (size - run.cut))
+    return setView('send', 'Resuming…', count, 4)
+  }
+  finish()
+}
+
 function play(now) {
   // Presentation time only. The timeout and outcome are read from the trace.
   const t = (now - started) / 1000
+  if (snapshot) return playSnapshot(t)
   const pause = run.events.includes('timeout')
   const total = pause ? 4.8 : 3.6
   if (t >= total) return finish()
@@ -191,6 +269,35 @@ async function copy(id, button) {
 }
 el('copy').onclick = () => copy('commands', el('copy'))
 el('copy-case').onclick = () => copy('case-code', el('copy-case'))
+el('share').onclick = async () => {
+  const selected = run
+  // Include only the test parameters, even when the page came from a tracked link.
+  const url = new URL(location.pathname, location.origin)
+  url.searchParams.set('cut', selected.cut)
+  url.searchParams.set('mode', selected.mode)
+  try {
+    await navigator.clipboard.writeText(url.href)
+    if (run === selected) el('share').textContent = 'Link copied'
+  } catch {
+    if (run === selected) {
+      history.replaceState(null, '', url)
+      el('share').textContent = 'Copy from the address bar'
+    }
+  }
+}
+
+function readFragments(data) {
+  const expected = maxCut * 2
+  if (data.version !== '0.2.0' || data.payloadBytes !== size || data.runs.length !== expected) throw Error()
+  for (const item of data.runs) {
+    const { split, mode, pong, timeMs, snapshots } = item
+    if (!['eof', 'pause'].includes(mode) || !Number.isInteger(split) || split < minCut || split > maxCut) throw Error()
+    if (pong !== true || timeMs !== (mode === 'pause' ? 100 : 0) || snapshots !== Number(mode === 'pause')) throw Error()
+    const events = ['fragment', 'ping', 'pong', ...(snapshots ? ['timeout', 'complete'] : ['drop'])]
+    traces.set(key(split, mode), { ...item, cut: split, events })
+  }
+  if (traces.size !== expected) throw Error()
+}
 
 function readData(data) {
   if (data.payload !== payload || data.frameBytes !== frame.length || data.runs.length !== 28) throw Error()
@@ -234,6 +341,36 @@ function star(x, y, size) {
   ctx.lineTo(x - 1, y + 1)
   ctx.fillStyle = '#fff7dd'
   ctx.fill()
+}
+
+// A pulse travels through the first bundle while the WebSocket answers.
+// The gap at the center represents the missing continuation.
+function heartbeat(t, y, center, gap) {
+  const beat = (t * .8) % 1
+  const scale = Math.min(height * .28, width * .122)
+  const x = center - Math.max(gap, width * .06) - scale * 1.65
+  const points = [[-1.2,0],[-.85,0],[-.62,-.16],[-.48,0],[-.32,0],[-.20,.28],[0,-.94],
+    [.19,.47],[.33,0],[.44,0],[.61,-.24],[.79,0],[1.1,0]]
+  ctx.save()
+  ctx.strokeStyle = '#ffe2d2'
+  ctx.lineWidth = 1.9
+  ctx.lineJoin = 'round'
+  ctx.shadowColor = '#ff1f11'
+  ctx.shadowBlur = 12
+  ctx.globalAlpha = .76 + Math.cos(beat * 2 * Math.PI) * .23
+  ctx.beginPath()
+  for (const [dx, dy] of points) ctx.lineTo(x + dx * scale, y + dy * scale)
+  ctx.stroke()
+  const head = beat * 2.3 - 1.2
+  const i = points.findIndex(p => p[0] > head)
+  if (i > 0) {
+    const [a,b] = points[i - 1]
+    const [c,d] = points[i]
+    const py = y + (b + (head - a) * (d - b) / (c - a)) * scale
+    glow(x + head * scale, py, 30, '255,72,56', .9)
+    star(x + head * scale, py, 5)
+  }
+  ctx.restore()
 }
 
 function draw(t) {
@@ -320,11 +457,17 @@ function draw(t) {
     glow(x, h, 15, tone, .78)
     star(x, h, 11 + Math.sin(4 * t) * 1.5)
   }
+  if (snapshot && display.eventCount >= 3) heartbeat(t, y, center, gap)
   ctx.globalCompositeOperation = 'source-over'
 }
 
 function resize() {
   const scale = Math.min(devicePixelRatio || 1, 2)
+  if (matrix) {
+    matrix.width = matrix.clientWidth * scale
+    matrix.height = matrix.clientHeight * scale
+    paintBytes(display.n)
+  }
   width = canvas.clientWidth
   height = canvas.clientHeight
   canvas.width = width * scale
@@ -332,7 +475,9 @@ function resize() {
   ctx?.setTransform(scale, 0, 0, scale, 0, 0)
   draw(motion.matches ? 0 : performance.now() / 1000)
 }
-new ResizeObserver(resize).observe(canvas)
+const observer = new ResizeObserver(resize)
+observer.observe(canvas)
+if (matrix) observer.observe(matrix)
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting
   wake()
@@ -343,11 +488,16 @@ motion.addEventListener('change', () => {
   wake()
 })
 async function start() {
-  const response = await fetch('./runs.json')
+  const response = await fetch(snapshot ? './fragments.json' : './runs.json')
   if (!response.ok) throw Error()
-  readData(await response.json())
-  select(12)
-  for (const control of [...modes, el('play'), el('cut')]) control.disabled = false
+  const data = await response.json()
+  if (snapshot) readFragments(data)
+  else readData(data)
+  const params = new URLSearchParams(location.search)
+  const linked = traces.get(key(params.get('cut'), params.get('mode')))
+  if (linked) select(linked.cut, linked.mode)
+  else select(snapshot ? 768 : 12)
+  for (const control of [...modes, el('play'), el('cut'), el('share')]) control.disabled = false
   wake()
 }
 

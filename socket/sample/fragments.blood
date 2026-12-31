@@ -1,0 +1,99 @@
+namespace receipt
+
+priv const SNAPSHOT_BYTES: u64 = 1024
+
+@derive(std.Json)
+priv struct SnapshotTrial {
+    split: u64,
+    mode: str,
+    pong: bool,
+    timeMs: u64,
+    snapshots: u64,
+}
+
+@derive(std.Json)
+priv struct SnapshotReport {
+    version: str,
+    payloadBytes: u64,
+    runs: Vec<SnapshotTrial>,
+}
+
+/// Stand-in for a serialized game state. Vary bytes across and within each
+/// 256-byte block so a missing, duplicated or reordered block is detectable.
+priv fn snapshot_bytes() -> Vec<u8> {
+    let data: Vec<u8> = Vec.filled(SNAPSHOT_BYTES, 0)
+    for i in 0..SNAPSHOT_BYTES {
+        data[i] = ((i * 37 + i / 256) % 256).to_u8()
+    }
+    data
+}
+
+priv fn snapshot_trial(split: u64, resume: bool) -> SnapshotTrial
+    fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let data = snapshot_bytes()
+    check_snapshot(data.view_of(), split, resume)?
+}
+
+/// Pass the bytes produced by your game's serializer here.
+priv fn check_snapshot(data: [u8], split: u64, resume: bool) -> SnapshotTrial
+    fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    provide { wiretest.Network } {
+        std.sim.Env.seed(42)
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+
+        let start = std.sim.Env.now_ns()
+        peer.begin_binary(data, split)?
+        peer.ping(b"tick")?
+        let event = client.next_event(wiretest.after(100))?
+        assert event is .Some(.Ping(payload)) && std.bytes.eq(payload.view_of(), b"tick")
+        peer.expect_pong(b"tick")?
+        let pong = peer.requests() == 1 && !peer.has_request()?
+        assert pong
+        assert client.phase() is .Open
+        if resume {
+            let waiting = try client.next_event(wiretest.after(100))
+            assert waiting is .Err(.Transport(.Timeout))
+            assert client.phase() is .Open
+            peer.resume()?
+        }
+        peer.disconnect()?
+
+        let snapshots: u64 = 0
+        let result = client.next_event(wiretest.after(100))?
+        if result is .Some(.Message(.Binary(bytes))) {
+            assert std.bytes.eq(bytes.view_of(), data)
+            snapshots += 1
+            let closed = client.next_event(wiretest.after(100))?
+            assert closed is .Some(.Closed(.Abnormal))
+        } else {
+            assert result is .Some(.Closed(.Abnormal))
+        }
+        let end = client.next_event(wiretest.after(100))?
+        assert end is .None
+        assert !peer.has_request()?
+        assert client.phase() is .Closed
+        let elapsed = (std.sim.Env.now_ns() - start) / 1_000_000
+        assert elapsed == (if resume { 100 } else { 0 })
+        assert snapshots == (if resume { 1 } else { 0 })
+        SnapshotTrial {
+            split, mode: if resume { "pause" } else { "eof" },
+            pong, timeMs: elapsed, snapshots,
+        }
+    }
+}
+
+priv fn snapshot_sweep() -> SnapshotReport fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let runs: Vec<SnapshotTrial> = []
+    for split in 1..SNAPSHOT_BYTES {
+        runs.push(snapshot_trial(split, false)?)
+        runs.push(snapshot_trial(split, true)?)
+    }
+    SnapshotReport { version: "0.2.0", payloadBytes: SNAPSHOT_BYTES, runs }
+}
+
+pub fn write_snapshots() needs { std.sys.Stdio } fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let report = snapshot_sweep()?
+    std.sys.Stdio.write_out(std.json.encode(report))?
+}

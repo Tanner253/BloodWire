@@ -14,6 +14,7 @@ pub enum Error {
     InvalidFrame,
     TooLarge,
     PastEnd { cut: u64, size: u64 },
+    InvalidSplit { split: u64, size: u64 },
     Paused,
     NotPaused,
     Disconnected,
@@ -26,6 +27,8 @@ pub linear struct Peer {
     priv start: u64,
     priv pending: std.bytes.Bytes,
     priv offset: u64,
+    // A pending continuation starts at a frame boundary. A byte cut never does.
+    priv continuation: bool = false,
     priv ended: bool,
     priv seen: u64,
 }
@@ -110,6 +113,14 @@ pub fn Peer.expect_text(mut p: Peer, text: str) needs { std.sys.Net } fails { Er
     }
 }
 
+/// Consume the next masked frame and check the complete echoed control payload.
+pub fn Peer.expect_pong(mut p: Peer, bytes: [u8]) needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    let frame = p.read()?
+    if frame.opcode != http.WS_OPCODE_PONG || !std.bytes.eq(frame.payload.view_of(), bytes) {
+        fail Error.UnexpectedRequest
+    }
+}
+
 pub fn Peer.requests(p: Peer) -> u64 { p.seen }
 
 pub fn Peer.has_request(p: Peer) -> bool needs { std.sys.Net } fails { std.sys.IoError } {
@@ -142,13 +153,50 @@ pub fn Peer.binary(mut p: Peer, bytes: [u8], cut: Option<u64> = .None)
     deliver(mut p, http.WS_OPCODE_BINARY, bytes, cut)?
 }
 
-/// Send the rest of a paused frame exactly once.
+/// Emit a whole non-final data frame. Hold the encoded continuation, so the caller
+/// can release or discard it without retaining a reference to the original data.
+priv fn begin_message(mut p: Peer, opcode: u8, payload: [u8], split: u64)
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    if p.ended { fail Error.Disconnected }
+    if p.pending.len() != 0 { fail Error.Paused }
+    let size = payload.len()
+    if size > LIMIT { fail Error.TooLarge }
+    if split == 0 || split >= size { fail Error.InvalidSplit { split, size } }
+    let first = http.ws_encode_frame(false, opcode, payload[0..split], .None)
+    let last = http.ws_encode_frame(true, http.WS_OPCODE_CONTINUATION, payload[split..size], .None)
+    std.sys.Net.send(p.fd, first.view_of())?
+    p.pending = move last
+    p.continuation = true
+}
+
+/// Split the UTF-8 payload by byte, including inside a multibyte character.
+pub fn Peer.begin_text(mut p: Peer, text: str, split: u64)
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    begin_message(mut p, http.WS_OPCODE_TEXT, text, split)?
+}
+
+pub fn Peer.begin_binary(mut p: Peer, bytes: [u8], split: u64)
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    begin_message(mut p, http.WS_OPCODE_BINARY, bytes, split)?
+}
+
+/// A control frame may go between fragments, never inside an unfinished frame.
+pub fn Peer.ping(mut p: Peer, bytes: [u8]) needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    if p.ended { fail Error.Disconnected }
+    if p.pending.len() != 0 && !p.continuation { fail Error.Paused }
+    if bytes.len() > 125 { fail Error.TooLarge }
+    let frame = http.ws_encode_frame(true, http.WS_OPCODE_PING, bytes, .None)
+    std.sys.Net.send(p.fd, frame.view_of())?
+}
+
+/// Send the rest of a paused frame or the final continuation exactly once.
 pub fn Peer.resume(mut p: Peer) needs { std.sys.Net } fails { Error, std.sys.IoError } {
     if p.ended { fail Error.Disconnected }
     if p.pending.len() == 0 { fail Error.NotPaused }
     std.sys.Net.send(p.fd, p.pending.view_of()[p.offset..p.pending.len()])?
     p.pending.clear()
     p.offset = 0
+    p.continuation = false
 }
 
 /// End the reply stream without a WebSocket Close. Unsent bytes are discarded.

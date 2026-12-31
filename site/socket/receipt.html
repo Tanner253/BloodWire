@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090808">
+<title>BloodWire WS · Cut the wire</title>
+<meta name="description" content="What happens to a WebSocket reply that stops one byte short? Replay 28 native Blood test cases, then try interrupted replies in your own project.">
+<link rel="canonical" href="https://www.bloodwire.dev/socket/receipt.html">
+<meta property="og:title" content="Cut the wire · BloodWire WS">
+<meta property="og:description" content="Replay 28 WebSocket test cases. Cut the reply at any byte, then compare a disconnect with a temporary pause.">
+<link rel="icon" href="../mark.svg">
+<link rel="preload" href="../lab/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./socket.css">
+<script type="module" src="./socket.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the replay</a>
+<header>
+  <a class="brand" href="../"><img src="../mark.svg" width="41" height="36" alt="">BLOODWIRE <span>WS</span></a>
+  <nav aria-label="WebSocket kit">
+    <a class="raw" href="./runs.json">Trace data ↗</a>
+    <a class="switch" href="./">Snapshot ↗</a>
+    <a class="get" href="#setup">Get the kit <span aria-hidden="true">↓</span></a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <section aria-labelledby="title">
+    <div class="intro">
+      <div>
+        <p class="kicker"><b>BLOOD</b> WEBSOCKET TEST KIT</p>
+        <h1 id="title">Cut the <em>wire.</em></h1>
+      </div>
+      <p class="pitch">The server gets your save request. Its reply stops one byte short. <strong>What does your game receive?</strong></p>
+    </div>
+    <div id="demo" data-playing="false" data-state="lost" role="group" aria-label="Recorded WebSocket test replay">
+      <div class="toolbar">
+        <div role="group" aria-label="What happens at the selected byte" class="modes">
+          <button data-mode="eof" aria-pressed="true" disabled><svg aria-hidden="true" viewBox="0 0 22 20"><path d="M0 10h6m10 0h6M11 2 5 18m12-16-6 16"/></svg>Disconnect</button>
+          <button data-mode="pause" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 22 20"><path d="M3 3v14m5-14v14M14 4l6 6-6 6Z"/></svg>Pause &amp; resume</button>
+        </div>
+        <div class="metadata"><span>SimNet</span>Recorded in Blood</div>
+      </div>
+      <div class="scope">
+        <canvas id="wire" aria-hidden="true"></canvas>
+        <div class="meters" aria-hidden="true">
+          <div><span>Reply bytes</span><div><strong id="counter">–</strong><i> / 13</i></div></div>
+          <div><span>Client</span><strong id="result">Loading</strong></div>
+        </div>
+        <div class="packet">
+          <div class="packet-head">
+            <label for="cut">Interrupt after <b id="chosen">12 bytes</b></label>
+            <span aria-hidden="true">Drag to change ↔</span>
+          </div>
+          <div class="strip">
+            <div id="bytes" aria-hidden="true"></div>
+            <div class="rail" aria-hidden="true"><i></i></div>
+            <input id="cut" type="range" min="0" max="13" value="12" step="1" aria-describedby="cut-help" disabled>
+          </div>
+          <span id="cut-help" class="sr">Use the arrow keys to change the number of bytes received before interruption. Home selects zero bytes and End selects the whole reply.</span>
+        </div>
+      </div>
+      <div class="transport">
+        <div class="controls">
+          <button id="play" disabled><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 1 15 8 2 15Z"/></svg><span>Replay</span></button>
+          <div class="steps" role="group" aria-label="Move the interruption">
+            <button id="back" aria-label="One byte earlier" disabled>−</button>
+            <button id="next" aria-label="One byte later" disabled>+</button>
+          </div>
+        </div>
+        <ol id="events" aria-label="Recorded client events"></ol>
+      </div>
+    </div>
+    <p id="summary" role="status">Loading the recorded runs…</p>
+    <p class="links"><button id="share" disabled aria-live="polite">Copy case link</button></p>
+    <noscript><p>This replay needs JavaScript. You can still <a href="./runs.json">inspect the recorded results</a> or run the kit locally.</p></noscript>
+    <details id="case" hidden>
+      <summary>Show this case in Blood</summary>
+      <p>Paste this test into a <code>*_tests.blood</code> file under <code>sample/</code> in the <a href="#setup">kit below</a>. Change the byte or the mode above to update the code.</p>
+      <div class="terminal">
+        <div><span id="case-label">Blood</span><button id="copy-case" aria-live="polite">Copy test</button></div>
+        <pre id="case-code"></pre>
+      </div>
+    </details>
+    <details>
+      <summary>How to read the 13 bytes</summary>
+      <p>The first two bytes are the WebSocket header. <code>81</code> marks the final text frame and <code>0B</code> says that 11 bytes follow. The word <code>receipt</code> and a space take eight bytes. The check mark takes three more in UTF-8, <code>E2 9C 93</code>.</p>
+      <p>Each test starts with one masked request and a separate <code>queued</code> message. The peer then sends up to 13 bytes of the reply. In pause mode, an incomplete reply resumes after a 100 ms read timeout on a virtual clock. In both modes the peer eventually ends the stream without a WebSocket Close frame. That’s why even a delivered receipt ends with an abnormal close.</p>
+    </details>
+  </section>
+  <section id="setup" aria-labelledby="setup-title">
+    <div>
+      <p class="kicker"><b>WS</b> BLOODWIRE WS 0.1.0</p>
+      <h2 id="setup-title">Run all <em>28 cases.</em></h2>
+      <p>Use Blood’s simulated network to interrupt a WebSocket reply at each of 14 byte boundaries. Compare a disconnect with a pause at exactly the same point.</p>
+      <p>The replay above visualizes recorded results at a slower pace. These tests check what the client receives. A missing receipt alone can’t tell you whether the server saved the game.</p>
+      <p class="links"><a href="./runs.json" download>Download the data ↓</a><a href="./">Test a snapshot →</a><a href="../forge/">Test a retry →</a></p>
+    </div>
+    <div class="install">
+      <a class="download" href="./bloodwire-ws-0.1.0.zip" download>Download BloodWire WS <span>ZIP ↓</span></a>
+      <p>Unzip the workspace. With Blood 0.0.28 and a native toolchain installed, run these commands from its root.</p>
+      <div class="terminal">
+        <div><span>Terminal</span><button id="copy" aria-live="polite">Copy commands</button></div>
+        <pre id="commands">blood pkg fetch
+blood test --engine native</pre>
+      </div>
+      <a href="./example.txt">Read the Blood example ↗</a>
+    </div>
+  </section>
+</main>
+<footer><a href="../">← BloodWire</a><a href="#main">Back to the replay ↑</a></footer>
+</body>
+</html>

@@ -1,0 +1,14 @@
+namespace receipt
+
+test "a heartbeat cannot deliver a partial snapshot at any split" {
+    let report = snapshot_sweep()?
+    assert report.payloadBytes == 1024
+    assert report.runs.len() == 2046
+    let delivered: u64 = 0
+    for row in report.runs {
+        assert row.pong
+        assert row.snapshots == (if row.mode == "pause" { 1 } else { 0 })
+        delivered += row.snapshots
+    }
+    assert delivered == 1023
+}

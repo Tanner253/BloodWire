@@ -8,11 +8,11 @@
 
 **0.7.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
 
-## Interrupt a WebSocket reply in Blood
+## Test a heartbeat during a fragmented game update
 
-[Try all 28 cases](https://www.bloodwire.dev/socket/) · [Download BloodWire WS 0.1.0](https://www.bloodwire.dev/socket/bloodwire-ws-0.1.0.zip) · [Read the package guide](https://github.com/Tanner253/BloodWire/tree/main/socket)
+[Replay the 2,046 cases](https://www.bloodwire.dev/socket/) · [Download BloodWire WS 0.2.0](https://www.bloodwire.dev/socket/bloodwire-ws-0.2.0.zip) · [Test your own bytes](socket/README.md) · [28 interrupted save replies](https://www.bloodwire.dev/socket/receipt.html)
 
-Test your own `http.WsConn` client on a simulated network. Pause a text or binary reply at a chosen byte, then resume or disconnect. The standalone Blood package has its own version and requires Blood 0.0.28 with a native toolchain.
+The WebSocket answered a Ping. Did the game receive the snapshot? BloodWire WS is a standalone test kit written in Blood. Split a message into two frames, verify the Pong between them, then disconnect or deliver the rest. Copy a runnable regression test or share the exact case. It uses Blood 0.0.28, a native toolchain and a simulated network.
 
 ## Retry a craft without spending twice
 

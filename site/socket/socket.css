@@ -107,6 +107,9 @@ h2{font-size:clamp(44px,5.3vw,74px)}
 #setup p:not(.kicker),.terminal{margin:20px 0;color:var(--dim)}
 #setup p.links{margin-bottom:0}
 .links{gap:10px 25px;flex-wrap:wrap}
+#share{color:var(--soft);text-decoration:underline;text-underline-offset:4px;min-height:32px}
+#share:enabled:hover{color:var(--ink)}
+#setup code{overflow-wrap:anywhere}
 .install{font-size:15px}
 .download{padding:15px 19px;background:var(--red);color:var(--bg);font-weight:700}
 .terminal{background:#130e0d;border:1px solid var(--stroke)}
@@ -181,4 +184,25 @@ footer{font-size:14px;padding:25px 0 36px}
 }
 @media(prefers-reduced-motion:no-preference){
  a,button{transition:background-color .15s,color .15s,border-color .15s}
+}
+.snapshot[data-pong=true] #counter,#events li[data-event=pong],#events li[data-event=complete]{color:#86edc0}
+#events li[data-event=drop],.switch{color:var(--soft)}
+.switch:hover{color:var(--ink)}
+.snapshot .packet-head>span:last-child{text-transform:uppercase;font-weight:700;letter-spacing:inherit}
+#matrix{display:block;width:100%;height:64px;pointer-events:none}
+.snapshot .rail::after{height:88px}
+.other{margin-top:12px;font-size:14px}
+@media(max-width:930px){
+ nav{gap:20px}
+ .snapshot .meters strong{font-size:clamp(28px,6.6vw,50px)}
+}
+@media(max-width:660px){
+ .snapshot .packet-head>span:nth-child(2){display:none}
+ .snapshot .packet-head>span:last-child{display:block}
+ nav{gap:12px;font-size:13px}
+ .snapshot .meters strong{font-size:clamp(24px,7.2vw,45px)}
+ .snapshot #events{font-size:12px;min-height:44px;align-content:start}
+}
+@media(max-width:460px){
+ .switch{display:none}
 }

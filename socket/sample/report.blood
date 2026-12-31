@@ -1,0 +1,5 @@
+namespace receipt.fragments
+
+pub fn main() needs { std.sys.Stdio } fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    receipt.write_snapshots()?
+}

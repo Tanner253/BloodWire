@@ -1,0 +1,12 @@
+namespace receipt
+
+test "a player update survives a heartbeat between fragments" {
+    // Replace this fixture with the output of your own serializer.
+    let player: Vec<u8> = [7, 0, 12, 0, 48, 0, 255, 128]
+    for split in 1..player.len() {
+        let lost = check_snapshot(player.view_of(), split, false)?
+        assert lost.pong && lost.snapshots == 0
+        let late = check_snapshot(player.view_of(), split, true)?
+        assert late.pong && late.snapshots == 1
+    }
+}
