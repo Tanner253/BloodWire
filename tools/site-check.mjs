@@ -101,6 +101,10 @@ try {
   assert.equal(await page.innerText('#peers'),'04 / 04 LINKS')
   assert.equal(await page.locator('#matrix button').count(),48)
   assert.match(await page.innerText('#traceInfo'),/192.*192/)
+  await page.click('#watchSoak')
+  await page.waitForFunction(()=>document.querySelector('video').src.endsWith('/soak.mp4') &&
+    document.querySelector('video').currentTime>.1)
+  await page.keyboard.press('Escape')
   await page.click('#worstTrace')
   await page.waitForFunction(()=>document.querySelector('#traceInfo').textContent.includes('380.4 ms'))
   assert.match(await page.innerText('#traceInfo'),/Room 29.*player 4.*4\/4/)

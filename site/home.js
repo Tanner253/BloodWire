@@ -17,10 +17,18 @@ $('copyCA').onclick=async()=>{
   clearTimeout(copyReset)
   copyReset=setTimeout(()=>label.textContent='Copy',2000)
 }
-$('watch').onclick=()=>{
+const movie=dialog.querySelector('video')
+const trailerLabel=movie.getAttribute('aria-label')
+function screenTest(soak){
+  const file=soak?'soak.mp4':'trailer.mp4'
+  if(movie.getAttribute('src')!==file)movie.src=file
+  movie.setAttribute('aria-label',soak?'Recorded recovery test with 128 local clients and 192 socket cuts.':trailerLabel)
+  $('movieTitle').textContent=soak?'RECOVERY TEST / 00:20':'FIRING RANGE / 00:40'
   dialog.showModal()
-  dialog.querySelector('video').play().catch(()=>{})
+  movie.play().catch(()=>{})
 }
+$('watch').onclick=()=>screenTest(false)
+$('watchSoak').onclick=()=>screenTest(true)
 $('close').onclick=()=>dialog.close()
 dialog.addEventListener('close',()=>dialog.querySelector('video').pause())
 dialog.onclick=e=>{if(e.target===dialog && !dialog.contains(document.elementFromPoint(e.clientX,e.clientY)?.parentElement))dialog.close()}

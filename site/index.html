@@ -28,7 +28,7 @@
 <main>
 <section class="hero wrap">
  <div class="pitch">
-  <div class="slug"><span>v0.4.0 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
+  <div class="slug"><span>v0.5.0 α</span> OPEN SOURCE &nbsp;/&nbsp; MULTIPLAYER SDK</div>
   <h1>Netcode<br>with a <em>pulse.</em></h1>
   <p>BloodWire gives your game server-side hit detection, automatic reconnects and a way to test both under bad network conditions.</p>
   <div class="actions"><a class="primary" href="#range">Play the demo <b>↓</b></a><button id="watch"><span>▶</span> Watch trailer</button></div>
@@ -85,7 +85,7 @@
    <a class="link" href="https://github.com/Tanner253/BloodWire/blob/main/SOAK.md">Run the same test ↗</a>
   </div>
   <div class="bench trace">
-   <div class="rail"><span>RECOVERY REPLAY</span><a href="soak.json" download>Raw data ↓</a></div>
+   <div class="rail"><button id="watchSoak" aria-haspopup="dialog">▶ Watch test / 00:20</button><a href="soak.json" download>Raw data ↓</a></div>
    <canvas id="trace" width="1200" height="900" aria-label="Each rectangle represents a room. Its four squares are players. A cross marks a cut until all four verify the recovery."></canvas>
    <input type="range" id="seekTrace" min="0" max="60000" step="1" value="60000" disabled aria-label="Position in recorded test">
    <div class="traceButtons"><button id="playTrace" disabled>Replay 6×</button><button id="worstTrace" disabled>Slowest cut ↗</button></div>
@@ -135,16 +135,16 @@ if (shot.ok &amp;&amp; shot.kind === 'hit')
  <div class="slug"><span>05</span> QUICKSTART &nbsp;/&nbsp; NODE.JS 22.14+</div>
  <h2>Take it <em>for a spin.</em></h2>
  <p>Run the multiplayer range on your laptop. The browser demo above simulates shot delay locally. The kit opens real WebSockets and lets a second player join.</p>
- <div class="start"><div><a class="primary" href="https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a><p>Extract the kit and run <code>node cli.mjs range</code> from its folder.</p></div>
- <div><div class="rail"><span>LOCAL INSTALL / NPM</span><button id="copy">Copy commands</button></div><pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.4.0/bloodwire-0.4.0.tgz
+ <div class="start"><div><a class="primary" href="https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/BloodWire-DevKit.zip">Windows DevKit <b>↓</b></a><p>Extract the kit and run <code>node cli.mjs range</code> from its folder.</p></div>
+ <div><div class="rail"><span>LOCAL INSTALL / NPM</span><button id="copy">Copy commands</button></div><pre id="commands">npm install https://github.com/Tanner253/BloodWire/releases/download/v0.5.0/bloodwire-0.5.0.tgz
 npx bloodwire range</pre></div></div>
  <details><summary>Can I use just hit registration?</summary><p>Yes. Import <code>bloodwire/rewind</code> on an existing JavaScript server. Pass the compiled Blood core and supply your own history of spheres or circles. You keep your transport, gameplay and renderer.</p></details>
- <details><summary>What can I ship with this version?</summary><p>0.4 is a public alpha for small games and invited playtests. The room host is a single Node process. Reconnects need a live seat and its resume credential. Restarts end matches. Bring your own identity service, persistence and production load tests.</p></details>
+ <details><summary>What can I ship with this version?</summary><p>0.5 is a public alpha for small games and invited playtests. The room host is a single Node process. Reconnects need a live seat and its resume credential. Restarts end matches. Bring your own identity service, persistence and production load tests.</p></details>
  <details><summary>Can I test reconnects in CI?</summary><p>Run <code>node cli.mjs sweep template</code> in the DevKit. With npm, use <code>npx bloodwire init arena</code> and <code>npx bloodwire sweep arena</code>. Change the example’s playtest to earn an item in your game, break the connection and verify what every client sees. <a class="link" href="lab/#playtest">See a failing test →</a></p></details>
  <details><summary>What runs in Blood?</summary><p>Input packing, movement timing and ray intersections run in the shared Blood core. Node handles rooms, networking and game rules. The native Blood pilot uses plaintext local WebSockets. Unity, Godot and web clients can also connect over WSS.</p></details>
 </section>
 </main>
-<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.4.0">Release notes ↗</a></footer>
+<footer class="wrap"><a class="brand" href="/"><img src="mark.svg" alt="">BLOODWIRE</a><span>Independent project built with <a class="link" href="https://blood-lang.org/">Blood</a>.</span><a href="https://github.com/Tanner253/BloodWire/releases/tag/v0.5.0">Release notes ↗</a></footer>
 <dialog id="inputLab" aria-labelledby="labTitle">
  <div class="rail"><span>BLOOD / WASM</span><form method="dialog"><button>Close ✕</button></form></div>
  <h2 id="labTitle">Your <em>12 bytes.</em></h2>
@@ -162,7 +162,7 @@ npx bloodwire range</pre></div></div>
  <a href="lab/#packets" class="link">Test a stream of packets ↗</a>
 </dialog>
 <dialog id="cinema" aria-label="BloodWire trailer">
-<div class="rail"><span>BLOODWIRE / 00:40</span><button id="close">Close ✕</button></div>
+<div class="rail"><span id="movieTitle">FIRING RANGE / 00:40</span><button id="close">Close ✕</button></div>
 <video controls playsinline preload="none" poster="poster.png" aria-label="A shot is checked with and without rewind. The trailer then shows how to run the range and network tests." src="trailer.mp4"></video>
 </dialog>
 <script type="module" src="range/range.js"></script>
