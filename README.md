@@ -8,6 +8,12 @@
 
 **0.7.0 public alpha** · Node.js 22.14+ · MIT · Self-hosted
 
+## Interrupt a WebSocket reply in Blood
+
+[Try all 28 cases](https://www.bloodwire.dev/socket/) · [Download BloodWire WS 0.1.0](https://www.bloodwire.dev/socket/bloodwire-ws-0.1.0.zip) · [Read the package guide](https://github.com/Tanner253/BloodWire/tree/main/socket)
+
+Test your own `http.WsConn` client on a simulated network. Pause a text or binary reply at a chosen byte, then resume or disconnect. The standalone Blood package has its own version and requires Blood 0.0.28 with a native toolchain.
+
 ## Retry a craft without spending twice
 
 [Watch Ember Forge](https://www.bloodwire.dev/forge/) · [Action receipts](SUBMIT.md) · [Run the restart test on your own game](RESTART-PROJECT.md)

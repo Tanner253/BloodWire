@@ -1,0 +1,10 @@
+Package {
+    name: "receipt"
+    version: "0.1.0"
+    entry: "receipt.main"
+    deps: [
+        Dep { name: "wiretest", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "tls", source: .Blood, caps: [.Fs] }
+    ]
+}

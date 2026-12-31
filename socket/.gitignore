@@ -1,0 +1,7 @@
+.blood/
+*.exe
+*.pdb
+*.obj
+*.lib
+*.exp
+/receipt

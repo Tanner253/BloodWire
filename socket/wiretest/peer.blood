@@ -1,0 +1,165 @@
+namespace wiretest
+
+/// Install once per test. All connections in the block share a virtual clock.
+pub layer Network = {
+    std.sim.SimTapeStore, std.sim.SimClockStore, std.sim.SimNetStore,
+    std.sim.NetEnv, std.sim.SimRandom, tls.Disabled,
+}
+
+@derive(Copy, std.Show, std.Eq)
+pub enum Error {
+    Upgrade,
+    NoRequest,
+    UnexpectedRequest,
+    InvalidFrame,
+    TooLarge,
+    PastEnd { cut: u64, size: u64 },
+    Paused,
+    NotPaused,
+    Disconnected,
+}
+
+/// One end of a simulated WebSocket. The test owns both ends independently.
+pub linear struct Peer {
+    priv fd: std.os.Fd,
+    priv incoming: std.bytes.Bytes,
+    priv start: u64,
+    priv pending: std.bytes.Bytes,
+    priv offset: u64,
+    priv ended: bool,
+    priv seen: u64,
+}
+
+/// Maximum payload per frame, in bytes.
+pub const LIMIT: u64 = 65_535
+
+/// Absolute deadline on the active clock.
+pub fn after(ms: u64) -> u64 needs { std.sys.Clock } {
+    http.read_deadline(std.sys.Clock.now(), ms)
+}
+
+/// Create a real WsConn over a simulated byte stream. The static nonce is
+/// the RFC 6455 example and is only used inside the simulation.
+pub fn open() -> (http.WsConn, Peer)
+    needs { std.sim.NetCtrl, std.sim.ClockCtrl, std.sim.TapeCtrl }
+    fails { Error, std.sys.IoError, http.WsConnError } {
+    provide { std.sim.NetEnv, std.sim.SimRandom, tls.Disabled } {
+        upgrade_pair()?
+    }
+}
+
+priv fn upgrade_pair() -> (http.WsConn, Peer)
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls }
+    fails { Error, std.sys.IoError, http.WsConnError } {
+    let nonce: [u8; 16] = [116, 104, 101, 32, 115, 97, 109, 112, 108, 101, 32, 110, 111, 110, 99, 101]
+    let ws = http.WsClient.connect("test.invalid", "/", nonce, [], .None, http.WsClientConfig {}) catch {
+        err => fail Error.Upgrade,
+    }
+    let size = ws.tx_view().len()
+    let upgrade = std.bytes.Bytes.new()
+    if !http.write_websocket_upgrade(mut upgrade, "dGhlIHNhbXBsZSBub25jZQ==", "", b"") {
+        fail Error.Upgrade
+    }
+    let (client, server) = std.sim.SimNet.pair()?
+    errdefer std.sys.Net.close_quiet(move server)
+    std.sys.Net.send(server, upgrade.view_of()) catch {
+        err => {
+            std.sys.Net.close_quiet(move client)
+            fail err
+        },
+    }
+    let socket = http.Socket.from_fd(move client)?
+    let conn = http.WsConn.from_socket(move socket, move ws, after(1000))?
+    errdefer conn.abort()
+    let head = std.bytes.Bytes.new()
+    if std.sys.Net.recv_upto(server, mut head, size)? != size { fail Error.Upgrade }
+    (conn, Peer { fd: move server, incoming: std.bytes.Bytes.new(), start: 0, pending: std.bytes.Bytes.new(), offset: 0, ended: false, seen: 0 })
+}
+
+/// Read one complete masked frame. Leaves later requests queued for the next call.
+pub fn Peer.read(mut p: Peer) -> http.WsFrame
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    loop {
+        match http.ws_decode_frame(p.incoming.view_of()[p.start..p.incoming.len()], LIMIT) {
+            .Frame { frame, consumed } => {
+                if !frame.masked || !frame.fin { fail Error.InvalidFrame }
+                p.start += consumed
+                if p.start == p.incoming.len() {
+                    p.start = 0
+                    p.incoming.clear()
+                }
+                p.seen += 1
+                return frame
+            },
+            .TooLarge => fail Error.TooLarge,
+            .Malformed => fail Error.InvalidFrame,
+            .Incomplete => {
+                let available = std.sys.Net.readable(p.fd)?
+                if available == 0 { fail Error.NoRequest }
+                let n = std.sys.Net.recv_upto(p.fd, mut p.incoming, std.num.min(available, LIMIT + 14))?
+                if n == 0 { fail Error.InvalidFrame }
+            },
+        }
+    }
+}
+
+pub fn Peer.expect_text(mut p: Peer, text: str) needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    let frame = p.read()?
+    if frame.opcode != http.WS_OPCODE_TEXT || !std.bytes.eq(frame.payload.view_of(), text) {
+        fail Error.UnexpectedRequest
+    }
+}
+
+pub fn Peer.requests(p: Peer) -> u64 { p.seen }
+
+pub fn Peer.has_request(p: Peer) -> bool needs { std.sys.Net } fails { std.sys.IoError } {
+    p.incoming.len() > p.start || std.sys.Net.readable(p.fd)? > 0
+}
+
+/// The cut counts encoded bytes from the beginning of the frame, including the header.
+priv fn deliver(mut p: Peer, opcode: u8, payload: [u8], cut: Option<u64>)
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    if p.ended { fail Error.Disconnected }
+    if p.pending.len() != 0 { fail Error.Paused }
+    if payload.len() > LIMIT { fail Error.TooLarge }
+    let bytes = http.ws_encode_frame(true, opcode, payload, .None)
+    let count = cut ?? bytes.len()
+    if count > bytes.len() { fail Error.PastEnd { cut: count, size: bytes.len() } }
+    if count > 0 { std.sys.Net.send(p.fd, bytes.view_of()[0..count])? }
+    if count < bytes.len() {
+        p.pending = move bytes
+        p.offset = count
+    }
+}
+
+pub fn Peer.text(mut p: Peer, text: str, cut: Option<u64> = .None)
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    deliver(mut p, http.WS_OPCODE_TEXT, text, cut)?
+}
+
+pub fn Peer.binary(mut p: Peer, bytes: [u8], cut: Option<u64> = .None)
+    needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    deliver(mut p, http.WS_OPCODE_BINARY, bytes, cut)?
+}
+
+/// Send the rest of a paused frame exactly once.
+pub fn Peer.resume(mut p: Peer) needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    if p.ended { fail Error.Disconnected }
+    if p.pending.len() == 0 { fail Error.NotPaused }
+    std.sys.Net.send(p.fd, p.pending.view_of()[p.offset..p.pending.len()])?
+    p.pending.clear()
+    p.offset = 0
+}
+
+/// End the reply stream without a WebSocket Close. Unsent bytes are discarded.
+pub fn Peer.disconnect(mut p: Peer) needs { std.sys.Net } fails { Error, std.sys.IoError } {
+    if p.ended { fail Error.Disconnected }
+    std.sys.Net.shutdown_write(p.fd)?
+    p.ended = true
+    p.pending.clear()
+}
+
+pub fn Peer.close(move p: Peer) needs { std.sys.Net } {
+    let Peer { fd, .. } = move p
+    std.sys.Net.close_quiet(move fd)
+}

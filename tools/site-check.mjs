@@ -36,6 +36,7 @@ try {
     value:{writeText:async text=>{window.copiedText=text}}
   }))
   await page.goto(url)
+  assert.equal(await page.getAttribute('.restartLink','href'),'socket/')
   assert.equal(await page.getAttribute('#contract a','href'),'https://x.com/wagmidevsol/status/2138427479081791567')
   await page.click('#copyCA')
   assert.equal(await page.evaluate(()=>window.copiedText),'A8p8VELPqzyfezs5UF51UMJepE4vxQbq1YTCWVX5pump')
@@ -268,6 +269,36 @@ try {
     document.querySelector('video').textTracks[0].cues?.length===document.querySelectorAll('#words li').length)
   assert.deepEqual(errors,[])
   await page.setViewportSize({width:1440,height:900})
+  await page.goto(url+'socket/')
+  await page.waitForSelector('#play:enabled')
+  assert.equal(await page.inputValue('#cut'),'12')
+  await page.click('#case summary')
+  const cases=new Set()
+  for(const mode of ['eof','pause']){
+    await page.click('[data-mode="'+mode+'"]')
+    await page.locator('#cut').press('Home')
+    for(let cut=0;cut<=13;cut++){
+      if(cut)await page.locator('#cut').press('ArrowRight')
+      const receipt=mode==='pause'||cut===13
+      const resume=mode==='pause'&&cut<13
+      assert.equal(await page.textContent('#result'),receipt?'1 receipt.':'No receipt.')
+      const source=await page.textContent('#case-code')
+      assert.equal(source.includes('peer.resume()'),resume)
+      assert.equal(source.includes('.Transport(.Timeout)'),resume)
+      assert.ok(source.includes('peer.text("receipt ✓", .Some('+cut+'))'))
+      cases.add(source)
+    }
+  }
+  assert.equal(cases.size,28)
+  await page.click('#copy-case')
+  assert.equal(await page.evaluate(()=>window.copiedText),await page.textContent('#case-code'))
+  for(const width of [1280,320]){
+    await page.setViewportSize({width,height:850})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await audit(page,'WebSocket kit '+width)
+    await page.screenshot({path:resolve(folder,'ws-kit'+width+'.png'),fullPage:true})
+  }
+  assert.deepEqual(errors,[])
   await page.goto(url+'forge/')
   await page.waitForSelector('#run:enabled')
   await page.waitForSelector('[data-cut=late]:enabled')

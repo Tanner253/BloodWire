@@ -1,0 +1,135 @@
+namespace receipt
+
+test "save results match at every byte of the reply in both modes" {
+    let report = sweep()?
+    assert report.frameBytes == 13
+    assert report.runs.len() == 28
+    for row in report.runs {
+        assert row.receipts == (if row.mode == "pause" || row.cut == 13 { 1 } else { 0 })
+    }
+}
+
+test "read two requests in order including a 16 bit length without waiting for another write" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        let bytes: Vec<u8> = Vec.filled(126, 183)
+        client.send_binary(bytes.view_of(), wiretest.after(100))?
+        client.send_text("commit", wiretest.after(100))?
+        let first = peer.read()?
+        assert first.opcode == http.WS_OPCODE_BINARY
+        assert first.payload == bytes
+        assert peer.has_request()?
+        peer.expect_text("commit")?
+        assert peer.requests() == 2
+        assert !peer.has_request()?
+    }
+}
+
+test "a withheld frame keeps its suffix until resume or disconnect" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        peer.binary([0, 128, 255], .Some(0))?
+        let busy = try { peer.text("other")?; false } catch {
+            wiretest.Error.Paused => true,
+            err => fail err,
+        }
+        assert busy
+        peer.resume()?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Binary([0, 128, 255])))
+        let duplicate = try { peer.resume()?; false } catch {
+            wiretest.Error.NotPaused => true,
+            err => fail err,
+        }
+        assert duplicate
+        peer.text("discard", .Some(3))?
+        peer.disconnect()?
+        let blocked = try { peer.resume()?; false } catch {
+            wiretest.Error.Disconnected => true,
+            err => fail err,
+        }
+        assert blocked
+        assert client.next_event(wiretest.after(100))? == .Some(.Closed(.Abnormal))
+    }
+}
+
+test "an invalid position emits no bytes and leaves the peer usable" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        let invalid = try { peer.text("", .Some(3))?; false } catch {
+            wiretest.Error.PastEnd { cut, size } => cut == 3 && size == 2,
+            err => fail err,
+        }
+        assert invalid
+        peer.text("ok")?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Text("ok")))
+    }
+}
+
+test "an empty peer and a different request never satisfy the trigger" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        let empty = try { peer.expect_text("save")?; false } catch {
+            wiretest.Error.NoRequest => true,
+            err => fail err,
+        }
+        assert empty
+        client.send_text("load", wiretest.after(100))?
+        let wrong = try { peer.expect_text("save")?; false } catch {
+            wiretest.Error.UnexpectedRequest => true,
+            err => fail err,
+        }
+        assert wrong
+        assert peer.requests() == 1
+    }
+}
+
+test "separate simulated connections do not share pending data or shutdown" {
+    provide { wiretest.Network } {
+        {
+            let (a, left) = wiretest.open()?
+            defer a.abort()
+            defer left.close()
+            let (b, right) = wiretest.open()?
+            defer b.abort()
+            defer right.close()
+            left.text("left", .Some(1))?
+            right.text("right")?
+            left.disconnect()?
+            assert a.next_event(wiretest.after(100))? == .Some(.Closed(.Abnormal))
+            assert b.next_event(wiretest.after(100))? == .Some(.Message(.Text("right")))
+            assert b.phase() is .Open
+        }
+        assert std.sim.NetCtrl.open_socket_count() == 0
+    }
+}
+
+test "largest supported binary payload survives a split length and rejects oversized replies" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+        let bytes: Vec<u8> = Vec.filled(wiretest.LIMIT, 42)
+        client.send_binary(bytes.view_of(), wiretest.after(100))?
+        let request = peer.read()?
+        assert request.payload == bytes
+        let oversized: Vec<u8> = Vec.filled(wiretest.LIMIT + 1, 0)
+        let refused = try { peer.binary(oversized.view_of())?; false } catch {
+            wiretest.Error.TooLarge => true,
+            err => fail err,
+        }
+        assert refused
+        peer.binary(bytes.view_of(), .Some(3))?
+        assert (try client.next_event(wiretest.after(100))) is .Err(.Transport(.Timeout))
+        peer.resume()?
+        let event = client.next_event(wiretest.after(100))?
+        assert event == .Some(.Message(.Binary(bytes)))
+    }
+}

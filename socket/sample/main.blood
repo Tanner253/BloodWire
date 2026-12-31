@@ -1,0 +1,96 @@
+namespace receipt
+
+priv const PAYLOAD: str = "receipt ✓"
+
+@derive(std.Json)
+priv struct Trial {
+    cut: u64,
+    mode: str,
+    events: Vec<str>,
+    timeMs: u64,
+    requests: u64,
+    receipts: u64,
+    closed: bool,
+}
+
+@derive(std.Json)
+priv struct Report {
+    version: str,
+    frameBytes: u64,
+    payload: str,
+    runs: Vec<Trial>,
+}
+
+@derive(Copy, std.Eq)
+priv enum Mode { Eof, Pause }
+
+priv fn trial(cut: u64, size: u64, mode: Mode) -> Trial
+    fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    provide { wiretest.Network } {
+        std.sim.Env.seed(42)
+        let (client, peer) = wiretest.open()?
+        defer peer.close()
+        defer client.abort()
+
+        client.send_text("save", wiretest.after(100))?
+        peer.expect_text("save")?
+        peer.text("queued")?
+        peer.text(PAYLOAD, .Some(cut))?
+        let pause = mode == .Pause && cut < size
+        if !pause { peer.disconnect()? }
+
+        let start = std.sim.Env.now_ns()
+        let events: Vec<str> = []
+        let received: u64 = 0
+        let resumed = false
+        for _ in 0..5 {
+            let result = try client.next_event(wiretest.after(100))
+            if result is .Err(.Transport(.Timeout)) {
+                assert pause && !resumed
+                assert client.phase() is .Open
+                events.push("timeout")
+                peer.resume()?
+                peer.disconnect()?
+                resumed = true
+            } else if result is .Ok(.Some(.Message(.Text(text)))) {
+                if text == PAYLOAD { received += 1 }
+                events.push(text.clone())
+            } else if result is .Ok(.Some(.Closed(.Abnormal))) {
+                events.push("abnormal")
+            } else {
+                assert result is .Ok(.None)
+                break
+            }
+        }
+        let elapsed = (std.sim.Env.now_ns() - start) / 1_000_000
+        let closed = client.phase() is .Closed
+        assert closed
+        assert !peer.has_request()?
+        assert peer.requests() == 1
+        assert client.next_event(wiretest.after(100))? is .None
+        let expected: Vec<str> = if pause { ["queued", "timeout", PAYLOAD, "abnormal"] }
+            else if cut == size { ["queued", PAYLOAD, "abnormal"] }
+            else { ["queued", "abnormal"] }
+        assert events == expected
+        assert elapsed == (if pause { 100 } else { 0 })
+        Trial {
+            cut, mode: if mode == .Eof { "eof" } else { "pause" },
+            events, timeMs: elapsed, requests: peer.requests(), receipts: received, closed,
+        }
+    }
+}
+
+priv fn sweep() -> Report fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let size = http.ws_encode_frame(true, http.WS_OPCODE_TEXT, PAYLOAD, .None).len()
+    let runs: Vec<Trial> = []
+    for cut in 0..=size {
+        runs.push(trial(cut, size, .Eof)?)
+        runs.push(trial(cut, size, .Pause)?)
+    }
+    Report { version: "0.1.0", frameBytes: size, payload: PAYLOAD, runs }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { wiretest.Error, std.sys.IoError, http.WsConnError } {
+    let report = sweep()?
+    std.sys.Stdio.write_out(std.json.encode(report))?
+}

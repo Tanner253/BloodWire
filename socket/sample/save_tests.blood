@@ -1,0 +1,20 @@
+namespace receipt
+
+test "a late final byte completes the save receipt once" {
+    provide { wiretest.Network } {
+        let (client, peer) = wiretest.open()?
+        defer client.abort()
+        defer peer.close()
+
+        client.send_text("save", wiretest.after(100))?
+        peer.expect_text("save")?
+        peer.text("receipt ✓", .Some(12))?
+        assert (try client.next_event(wiretest.after(100))) is .Err(.Transport(.Timeout))
+        peer.resume()?
+        assert client.next_event(wiretest.after(100))? == .Some(.Message(.Text("receipt ✓")))
+        peer.disconnect()?
+        assert client.next_event(wiretest.after(100))? == .Some(.Closed(.Abnormal))
+        assert client.next_event(wiretest.after(100))? is .None
+        assert !peer.has_request()?
+    }
+}
